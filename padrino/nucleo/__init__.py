@@ -6,5 +6,5 @@
 - `anonimizar.py`: oculta usuarios, equipos, IPs, SIDs y MAC con patrones de las dos plataformas.
 - `reporte/`: reporte HTML con identidad de PADRINO y la plataforma de cada hallazgo.
 
-Fase 1 del plan: falta el comando `padrino` (1.6).
+El comando `padrino` (padrino/main.py) detecta la plataforma y usa este núcleo.
 """
