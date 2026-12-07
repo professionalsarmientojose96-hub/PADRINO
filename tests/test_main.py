@@ -114,3 +114,33 @@ def test_python_m_padrino():
     resultado = subprocess.run([sys.executable, "-m", "padrino", "--version"], cwd=RAIZ,
                                capture_output=True, text=True, timeout=60)
     assert resultado.returncode == 0 and resultado.stdout.strip() == f"padrino {__version__}"
+
+
+@pytest.mark.parametrize("archivo, plataforma, equipo", [
+    (EJEMPLO_WINDOWS, "windows", "EQUIPO-DEMO"), (EJEMPLO_LINUX, "linux", "servidor-demo")])
+def test_analizar_de_punta_a_punta(tmp_path, capsys, archivo, plataforma, equipo):
+    from padrino.nucleo.analisis import cargar
+    salida = tmp_path / "equipo.json"
+    assert padrino.main(["analizar", "--desde-archivo", str(archivo), "--salida", str(salida)]) == 0
+    analisis = cargar(salida)
+    assert (analisis["plataforma"], analisis["equipo"], analisis["anonimizado"]) == (plataforma, equipo, False)
+    assert analisis["padrino"] == __version__ and analisis["resumen"]["estado"] == "rojo"
+    salida_texto = capsys.readouterr().out
+    assert f"Análisis de {equipo}" in salida_texto and "los eventos no salen del equipo" in salida_texto
+
+
+def test_analizar_anonimizado(tmp_path):
+    from padrino.nucleo.analisis import cargar
+    salida = tmp_path / "anon.json"
+    assert padrino.main(["analizar", "--desde-archivo", str(EJEMPLO_LINUX), "--anonimizar",
+                         "--salida", str(salida)]) == 0
+    analisis = cargar(salida)
+    assert analisis["anonimizado"] is True and analisis["equipo"] == "EQUIPO_1"
+    assert "203.0.113.45" not in salida.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("plataforma", ["windows", "linux"])
+def test_ayuda_de_analizar(capsys, plataforma):
+    assert padrino.main(["--plataforma", plataforma, "--help"]) == 0
+    salida = capsys.readouterr().out
+    assert "analizar" in salida and "--anonimizar" in salida

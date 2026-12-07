@@ -5,6 +5,7 @@ Comandos:
     python3 -m padrino.linux.cli salud       Detecta problemas conocidos del equipo (por defecto: últimos 30 días).
     python3 -m padrino.linux.cli seguridad   Detecta actividad sospechosa (con sudo o grupo adm; últimos 30 días).
     python3 -m padrino.linux.cli reporte     Reporte HTML con semáforo, gráficas y resumen ejecutivo (PDF).
+    python3 -m padrino.linux.cli analizar    Hallazgos y resumen del equipo en JSON, sin los eventos (para la flota).
 
 Ejemplos:
     python3 -m padrino.linux.cli --dias 7                                                   # errores de la semana
@@ -27,8 +28,9 @@ import sys
 import textwrap
 
 LARGO_MENSAJE = 400   # caracteres que se muestran de cada mensaje en pantalla
-DIAS_POR_COMANDO = {"eventos": 7, "salud": 30, "seguridad": 30, "reporte": 30}
-MAX_POR_COMANDO = {"eventos": 5000, "salud": 20000, "seguridad": 20000, "reporte": 20000}
+DIAS_POR_COMANDO = {"eventos": 7, "salud": 30, "seguridad": 30, "reporte": 30, "analizar": 30}
+MAX_POR_COMANDO = {"eventos": 5000, "salud": 20000, "seguridad": 20000, "reporte": 20000,
+                   "analizar": 20000}
 ETIQUETA_GRAVEDAD = {"alta": "ALTA ", "media": "MEDIA", "baja": "BAJA "}
 
 AVISO_SIN_PERMISOS = """\
@@ -54,11 +56,15 @@ def crear_parser():
         description="PADRINO en Linux (tomado de AWELO 4.0.0): revisa journald y /var/log.",
         epilog="Para leer todo el journal: sudo, o el grupo adm / systemd-journal.",
     )
-    parser.add_argument("comando", nargs="?", default="eventos", choices=("eventos", "salud", "seguridad", "reporte"),
+    parser.add_argument("comando", nargs="?", default="eventos",
+                        choices=("eventos", "salud", "seguridad", "reporte", "analizar", "inventario"),
                         help="eventos: lista eventos filtrados (por defecto). "
                              "salud: detecta problemas conocidos del equipo. "
                              "seguridad: detecta actividad sospechosa (con sudo o grupo adm). "
-                             "reporte: genera un reporte HTML con todo lo anterior.")
+                             "reporte: genera un reporte HTML con todo lo anterior. "
+                             "analizar: guarda los hallazgos y el resumen del equipo en JSON, "
+                             "sin los eventos, para unirlo con otros equipos. "
+                             "inventario: lista el software instalado (con --salida, a CSV o JSON).")
     parser.add_argument("--origen", choices=("auto", "journald", "archivos"), default="auto",
                         help="De dónde leer: journald (journalctl), archivos (/var/log) o "
                              "auto = journald si existe, si no los archivos (por defecto).")
@@ -90,10 +96,16 @@ def crear_parser():
                         help="Analizar eventos de un archivo JSON (una exportación) en lugar de "
                              "los registros del sistema. Funciona en cualquier sistema.")
     parser.add_argument("--salida", metavar="RUTA",
-                        help="Solo para 'reporte'. Dónde guardar el HTML "
-                             "(por defecto: salidas/reporte_FECHA.html).")
+                        help="Solo para 'reporte', 'analizar' e 'inventario'. Dónde guardar el HTML, el JSON o el CSV "
+                             "(por defecto: salidas/reporte_FECHA.html o salidas/analisis_EQUIPO_FECHA.json).")
     parser.add_argument("--abrir", action="store_true",
                         help="Solo para 'reporte'. Abrir el reporte en el navegador al terminar.")
+    parser.add_argument("--anonimizar", action="store_true",
+                        help="Solo para 'analizar'. Ocultar usuarios, equipos e IPs para compartirlo "
+                             "fuera de la empresa (un análisis anonimizado no se puede unir con otros).")
+    parser.add_argument("--inventario", action="store_true",
+                        help="Solo para 'analizar'. Incluir el software instalado en el equipo "
+                             "(nombre, versión y editor).")
     return parser
 
 
@@ -327,8 +339,8 @@ def comando_seguridad(args, eventos, con_prioridad, desde):
 # Comando: reporte
 # ---------------------------------------------------------------------------
 
-def comando_reporte(args, eventos, con_prioridad, desde):
-    import webbrowser
+def evaluar_todo(args, eventos, desde, titulo):
+    """Lo común a reporte y analizar: filtra y evalúa salud y seguridad."""
     from datetime import datetime
 
     from padrino.linux.arranques import apagados_inesperados
@@ -338,9 +350,8 @@ def comando_reporte(args, eventos, con_prioridad, desde):
     from padrino.linux.reglas import evaluar
     from padrino.linux.reglas.salud import REGLAS_SALUD
     from padrino.linux.reglas.seguridad import REGLAS_SEGURIDAD
-    from padrino.linux.reporte import generar_html, guardar
 
-    print("PADRINO · Generando reporte...")
+    print(f"PADRINO · {titulo}...")
     eventos = filtrar(eventos, fuentes=args.fuente, texto=args.buscar)
     # Al leer el sistema, la autenticación se lee aparte (ver main) para que el ruido
     # de otros programas no la deje fuera del máximo de eventos
@@ -352,12 +363,26 @@ def comando_reporte(args, eventos, con_prioridad, desde):
     salud = evaluar(eventos + apagados_inesperados(eventos), REGLAS_SALUD)
     extras = [] if args.desde_archivo else revisar_registros(de_seguridad)
     seguridad = evaluar(de_seguridad + extras, REGLAS_SEGURIDAD)
+    return {
+        "eventos": eventos,
+        "salud": salud,
+        "seguridad": seguridad,
+        "desde": desde,
+        "hasta": None if args.desde_archivo else datetime.now(),
+        "logs_revisados": [args.origen_leido],
+        "seguridad_revisada": bool(args.desde_archivo) or tiene_permisos(),
+    }
 
+
+def comando_reporte(args, eventos, con_prioridad, desde):
+    import webbrowser
+
+    from padrino.linux.reporte import generar_html, guardar
+
+    r = evaluar_todo(args, eventos, desde, "Generando reporte")
     pagina = generar_html(
-        eventos, salud, seguridad, desde=desde,
-        hasta=None if args.desde_archivo else datetime.now(),
-        logs_revisados=[args.origen_leido],
-        seguridad_revisada=bool(args.desde_archivo) or tiene_permisos(),
+        r["eventos"], r["salud"], r["seguridad"], desde=r["desde"], hasta=r["hasta"],
+        logs_revisados=r["logs_revisados"], seguridad_revisada=r["seguridad_revisada"],
         anonimizar=not args.sin_anonimizar,
     )
     ruta = guardar(pagina, args.salida)
@@ -369,6 +394,22 @@ def comando_reporte(args, eventos, con_prioridad, desde):
 
 
 # ---------------------------------------------------------------------------
+# Comando: analizar
+# ---------------------------------------------------------------------------
+
+def comando_analizar(args, eventos, con_prioridad, desde):
+    from padrino.nucleo.analisis import construir, guardar, resumen_en_texto
+
+    r = evaluar_todo(args, eventos, desde, "Analizando el equipo")
+    from padrino.linux.inventario import leer
+    from padrino.nucleo.inventario import para_analisis
+
+    analisis = construir(**r, plataforma="linux", anonimizar=args.anonimizar,
+                         inventario=para_analisis(args, leer))
+    print(resumen_en_texto(analisis, guardar(analisis, args.salida)))
+
+
+# ---------------------------------------------------------------------------
 
 def main(argv=None):
     # Algunos mensajes traen caracteres que la consola no puede mostrar
@@ -377,6 +418,11 @@ def main(argv=None):
     from padrino.linux.filtros import fecha_desde_dias
 
     args = crear_parser().parse_args(argv)
+    if args.comando == "inventario":       # no lee registros de eventos
+        from padrino.linux.inventario import leer
+        from padrino.nucleo.inventario import comando
+
+        return comando(args, leer, "linux")
     if args.dias is None:
         args.dias = DIAS_POR_COMANDO[args.comando]
     if args.maximo is None:
@@ -399,7 +445,7 @@ def main(argv=None):
             nivel = (args.prioridad or "error") if args.comando == "eventos" else None
             fuentes = FUENTES_SEGURIDAD if args.comando == "seguridad" else None
             eventos, origen, con_prioridad = leer_sistema(args, desde, nivel, fuentes)
-            if args.comando == "reporte":
+            if args.comando in ("reporte", "analizar"):
                 args.eventos_seguridad = leer_sistema(args, desde, None, FUENTES_SEGURIDAD,
                                                       avisar=False)[0]
         except Exception as e:  # noqa: BLE001 — journald elegido a mano y no disponible
@@ -409,7 +455,8 @@ def main(argv=None):
     print(f"PADRINO · Origen: {origen}")
     args.origen_leido = origen
     comandos = {"eventos": comando_eventos, "salud": comando_salud,
-                "seguridad": comando_seguridad, "reporte": comando_reporte}
+                "seguridad": comando_seguridad, "reporte": comando_reporte,
+                "analizar": comando_analizar}
     comandos[args.comando](args, eventos, con_prioridad, desde)
     return 0
 

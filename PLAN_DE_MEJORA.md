@@ -268,8 +268,8 @@ pruebas de equivalencia pasan.
   el mismo comando `padrino reporte` y los eventos sintéticos. Las cifras de cada tarjeta (eventos,
   hallazgos, graves) salen del motor de reglas y una prueba comprueba que coinciden con el reporte al que
   llevan; otra, que ninguna página trae rutas del equipo que la genera. La CI la publica solo desde `main`.
-- Falta para cerrar la fase: activar Pages (Settings → Pages → *GitHub Actions*), unir `padrino-0.1` a
-  `main` con un PR y etiquetar `v0.1.0`.
+- **Cerrada con `v0.1.0`:** Pages activado, `padrino-0.1` unida a `main` con el PR #1 y la demo
+  publicada.
 
 ---
 
@@ -280,16 +280,85 @@ reporte y encontrar lo que solo se ve al mirarlos juntos.
 
 | # | Tarea | Repo | Commit sugerido |
 |---|---|---|---|
-| 2.1 | `padrino analizar --exportar equipo.json`: guarda los **hallazgos y el resumen** del equipo (no los eventos). Documentar el formato en `docs/protocolo.md` | Core | `[JSC:ADD] Exporta el análisis de un equipo` |
+| 2.1 | `padrino analizar --salida equipo.json`: guarda los **hallazgos y el resumen** del equipo (no los eventos). Documentar el formato en `docs/protocolo.md` | Core | `[JSC:ADD] Exporta el análisis de un equipo` |
 | 2.2 | `flota.py`: unir varios análisis; semáforo por equipo y semáforo general | Pro | `[JSC:ADD] Une el análisis de varios equipos` |
 | 2.3 | **Correlación entre equipos:** la misma IP con `inicio_fallido` en varios equipos (RDP en Windows y SSH en Linux), la misma cuenta creada en varios equipos el mismo día, `log_borrado` en más de un equipo | Pro | `[JSC:ADD] Correlación de hallazgos entre equipos` |
 | 2.4 | Reporte de flota: tabla de equipos (plataforma, semáforo, último análisis) + hallazgos correlacionados arriba | Pro | `[JSC:ADD] Reporte de flota` |
 | 2.5 | Flota sintética de ejemplo (3 Windows + 3 Linux, IPs de documentación, nombres `*.example`) | Pro | `[JSC:ADD] Flota de ejemplo` |
 | 2.6 | Publicar el HTML del reporte de flota de ejemplo en Pages del repo público, como vitrina de Pro | Core | `[JSC:ADD] Demo del reporte de flota de PADRINO Pro` |
-| 2.7 | `padrino inventario`: software instalado con nombre, versión y editor. Windows: claves `Uninstall` del registro (64 y 32 bits, y las del usuario); Linux: `dpkg-query` o `rpm -qa`. Opcional en `analizar --exportar` y documentado en `docs/protocolo.md`. Sin dependencias nuevas | Core | `[JSC:ADD] Inventario de software del equipo` |
+| 2.7 | `padrino inventario`: software instalado con nombre, versión y editor. Windows: claves `Uninstall` del registro (64 y 32 bits, y las del usuario); Linux: `dpkg-query` o `rpm -qa`. Opcional en `padrino analizar` y documentado en `docs/protocolo.md`. Sin dependencias nuevas | Core | `[JSC:ADD] Inventario de software del equipo` |
 
 **Listo cuando:** el análisis de tu Windows y el de tu Ubuntu (WSL) salen en un solo reporte, y una IP
 sintética que ataca a los dos aparece como **un solo hallazgo correlacionado**.
+
+**Cerrada con `v0.2.0` (2026-12-07):** las siete tareas en la rama `padrino-0.2` de los dos repos,
+unida a `main` con un PR. 395 tests pasan en Core y 53 en Pro; la CI de Core lee de verdad Windows,
+Ubuntu, Debian y Fedora. El *listo cuando* se cumple: con los ejemplos, 203.0.113.45 sale como un
+solo hallazgo correlacionado (18 intentos en Windows y 40 en Linux), y el análisis real de tu Windows y
+el de tu Ubuntu (WSL) se unen en un reporte sin correlaciones falsas.
+
+- 2.1: `padrino analizar` (Windows y Linux) y `padrino/nucleo/analisis.py` (`construir`, `guardar`,
+  `cargar`, `validar`). El formato, versión 1, está en `docs/protocolo.md`. Una prueba comprueba que
+  **ningún mensaje** de los eventos entra al análisis. Lleva las IPs de cada hallazgo aparte (`ips`)
+  para la correlación: la IP de documentación 203.0.113.45 ataca a los dos ejemplos, así que la 2.3 ya
+  tiene con qué probar. Probado de verdad en tu Windows (sin administrador: el archivo dice
+  `seguridad: false`) y en Ubuntu (WSL).
+- **Decisión:** el análisis va **sin anonimizar** por defecto (ver *Decisiones*), porque los marcadores
+  se numeran en cada equipo: anonimizado por equipo, `IP_1` en dos equipos puede ser otra IP y la
+  correlación inventaría ataques. `--anonimizar` es para compartirlo fuera y el archivo lo marca.
+- **Error de privacidad corregido** (venía de AWELA y AWELO 4.0): el reporte anonimizado ocultaba la IP
+  pero no la cuenta en los objetos de los hallazgos ("ana desde IP_1", "soporte2"). Ahora
+  `Anonimizador.objeto()` oculta la cuenta en las 9 reglas cuyo objeto es una cuenta; `root` y las
+  demás cuentas del sistema se dejan ver, como en los mensajes. Falta llevarlo a las LTS (4.0.1).
+- Mientras duró la fase, Core fue `0.2.0.dev0` y Pro lo instaló desde la rama `padrino-0.2`. Al
+  cerrar, Core es `0.2.0` y Pro (también `0.2.0`, a la par) lo instala por el tag `v0.2.0` y exige Core
+  0.2 (`CORE_MINIMO`).
+- 2.2: `padrino_pro/flota.py` y `python -m padrino_pro flota CARPETA`. Valida cada análisis con Core y
+  descarta lo que no lo es (con el motivo, sin detener la unión); si un equipo viene dos veces se queda
+  el más reciente; semáforo general = el peor. Los anonimizados entran al semáforo pero no a la
+  correlación ni a la deduplicación (`EQUIPO_1` se repite entre equipos), y los equipos sin revisión de
+  seguridad se marcan: su verde puede no serlo. Probado con los dos ejemplos y tus dos equipos reales.
+- La CI de Core falló en los contenedores Debian y Fedora: una prueba del reporte anonimizado dependía
+  del usuario que la corre (el anonimizador siempre oculta al usuario actual, y ahí es `root`). Se fijó
+  el usuario en la prueba; ahora pasa también como root.
+- Cada elemento de `objetos` e `ips` del análisis lleva su primera y última fecha
+  (`[nombre, veces, primero, ultimo]`): sin eso no se sabe si una cuenta se creó "el mismo día" en dos
+  equipos. El formato sigue en la versión 1 porque aún no se publica.
+- 2.3: `padrino_pro/correlacion.py`, con las tres búsquedas del plan. Con los dos ejemplos de Core,
+  203.0.113.45 sale como **un solo hallazgo** (18 intentos en Windows y 40 en Linux), que es el *listo
+  cuando* de la fase; también los registros borrados en los dos. Con tus equipos reales no aparece
+  ninguna correlación falsa.
+- 2.4: `padrino_pro/reporte/` y `python -m padrino_pro flota CARPETA --reporte`. Usa los estilos del
+  reporte de Core (leídos del paquete instalado), así los dos se ven de la misma familia. Arriba, lo
+  que cruza equipos; luego la tabla de equipos y los hallazgos que se repiten (en cuántos equipos sale
+  cada uno). Escapa todo lo que viene de los análisis y sustituye la plantilla en una sola pasada (un
+  equipo llamado `{{CSS}}` no inyecta nada). De los archivos descartados solo muestra el nombre, no la
+  ruta. Revisado en el navegador en claro, oscuro y celular.
+- 2.5: `datos/flota/generar.py` en Pro escribe el análisis de 6 equipos **sintéticos** (3 Windows y
+  3 Linux, `*.example`, IPs de documentación). Los eventos pasan por las reglas y `construir` de Core,
+  así que cada archivo es lo que daría `padrino analizar`. La historia muestra las tres correlaciones:
+  203.0.113.77 intenta entrar en caja-01 y contabilidad (RDP) y en web-01 (SSH); al día siguiente
+  aparece `soporte_ti` en contabilidad y en respaldos, y se borran registros en contabilidad y web-01.
+  Hay un equipo verde, uno ámbar sin revisión de seguridad (recepción: también la atacaron, pero sin
+  Security no se ve) y un disco dañándose. Una prueba regenera los archivos y exige que coincidan con
+  los subidos: si cambian las reglas de Core, hay que regenerarlos.
+- 2.6: la demo de Pages suma `flota.html`, el reporte de la flota de ejemplo, y una tarjeta de Pro en
+  la portada. La CI de Core no puede generarlo (Pro es privado): se genera en Pro con
+  `datos/flota/vitrina.py ../PADRINO/demo/flota.html` y se sube aquí ya hecho; `demo/generar.py` solo
+  lo copia. En modo vitrina el reporte avisa que los datos son inventados y enlaza a la portada, en
+  lugar del aviso de datos reales. Las pruebas de Core revisan esa página como cualquier dato que
+  entra de fuera: solo equipos `*.example`, solo IPs de documentación, sin el aviso de datos reales y
+  sin mencionar en ninguna página lo que Pro aún no anuncia. Una prueba de Pro (solo en local) exige que
+  la copia de Core coincida con lo que genera hoy: si cambia Core o Pro, hay que regenerarla.
+- 2.7: `padrino inventario` y `padrino analizar --inventario`. Windows lee las claves `Uninstall` del
+  registro con `winreg` (64 y 32 bits y cada usuario de `HKEY_USERS`, sin componentes del sistema ni
+  actualizaciones de otro programa); Linux, `dpkg-query` o `rpm -qa`, con el editor sin correo. Solo
+  nombre, versión y editor: ni rutas ni usuarios. La llave `inventario` del análisis solo aparece si se
+  pide, así que los análisis de antes (y la flota de ejemplo de Pro) siguen igual. Con
+  `--desde-archivo` no se toma, porque sería el del equipo que lo corre y no el del archivo. Probado de
+  verdad: 47 programas en tu Windows (los mismos que cuenta PowerShell aparte) y 527 paquetes en Ubuntu
+  (WSL), los mismos que `dpkg -l`. La CI lo prueba en el servidor Windows, el Ubuntu, y con dpkg en
+  Debian y rpm en Fedora.
 
 ---
 
@@ -384,6 +453,7 @@ y la demo muestra teléfonos sintéticos junto a los equipos.
 | Decisión | Resultado | Cuándo |
 |---|---|---|
 | Modelo del producto | ✅ ***Open core***: Core público con licencia **MIT**, Pro privado con licencia comercial | Decidido el 2026-12-04 |
+| Anonimizar el análisis de un equipo | ✅ **Sin anonimizar por defecto**; `--anonimizar` para compartirlo fuera, y Pro no correlaciona análisis anonimizados | Decidido el 2026-12-06 |
 | Dónde corre el servidor | Pendiente. Recomendación: primero en la red de la empresa (menos responsabilidad sobre datos ajenos); nube propia (SaaS) después | Antes de la fase 3 |
 | Canales de alertas | Pendiente. Recomendación: correo y webhook genérico; lo demás a pedido | Antes de la fase 4 |
 

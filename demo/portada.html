@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="PADRINO {{VERSION}}">
-<title>PADRINO · Demo de un equipo</title>
+<title>PADRINO · Demo</title>
 <style>
 {{CSS}}
 /* ---------- Portada de la demo ---------- */
@@ -15,6 +15,8 @@
   display: flex; flex-direction: column; gap: .5rem;
 }
 .demo.windows { --color-p: var(--windows); } .demo.linux { --color-p: var(--linux); }
+.demo.pro { --color-p: var(--acento); }
+.demo.pro ul { margin: .2rem 0; padding-left: 1.2rem; }
 .demo h3 { margin: 0; font-size: 1.25rem; }
 .demo .plataforma { color: var(--color-p); align-self: flex-start; }
 .demo .padrino { margin: 0; font-style: italic; color: var(--tenue); }
@@ -42,7 +44,7 @@ a { color: var(--acento); }
       <span class="buho" aria-hidden="true">🎩</span>
       <div>
         <h1>PADRINO <small>Platform Audit, Detection &amp; Response for Infrastructure, Nodes &amp; Operations</small></h1>
-        <p>Demo de un equipo · Windows y Linux con el mismo comando</p>
+        <p>Demo · un equipo en Windows y Linux con el mismo comando, y una flota con PADRINO Pro</p>
       </div>
     </div>
   </div>
@@ -61,6 +63,23 @@ a { color: var(--acento); }
   <div class="demos">
 {{TARJETAS}}
   </div>
+</section>
+
+<section>
+  <h2>Varios equipos: PADRINO Pro</h2>
+  <div class="demos">
+    <article class="demo pro">
+      <span class="plataforma">Pro</span>
+      <h3>Flota de ejemplo · 6 equipos</h3>
+      <p class="padrino">Lo que cada equipo no ve solo.</p>
+      <p>Cada equipo corre <code>padrino analizar</code> y PADRINO Pro une los análisis: el semáforo de
+      toda la flota y lo que cruza equipos, como la misma IP intentando entrar por RDP en dos Windows y
+      por SSH en un Linux.</p>
+      <a class="ver" href="flota.html">Ver reporte de flota</a>
+    </article>
+  </div>
+  <p class="nota">PADRINO Pro es la parte comercial (código privado); el análisis de cada equipo y su
+  formato son de Core y abiertos (<a href="https://github.com/professionalsarmientojose96-hub/PADRINO/blob/main/docs/protocolo.md">protocolo</a>).</p>
 </section>
 
 <section>

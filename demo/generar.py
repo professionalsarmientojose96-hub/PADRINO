@@ -6,7 +6,10 @@ Escribe en la carpeta destino:
 - windows.html y linux.html: el reporte de PADRINO con los eventos de ejemplo de cada
   plataforma, generado con el mismo comando que usaría cualquiera (`padrino reporte`);
 - index.html: la portada, con una tarjeta por reporte (equipo, eventos, hallazgos y
-  estado), calculada con el mismo motor de reglas que el reporte.
+  estado), calculada con el mismo motor de reglas que el reporte;
+- flota.html: la vitrina de PADRINO Pro (tarea 2.6), una copia de demo/flota.html. Pro es
+  privado y la CI no puede generarla: se genera en Pro con su flota sintética
+  (datos/flota/vitrina.py) y se sube aquí ya hecha.
 
 Sin anonimizar porque los datos son inventados: así la demo enseña cuentas e IPs de
 ejemplo. Nunca le pases eventos reales.
@@ -19,6 +22,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
+VITRINA_PRO = Path(__file__).with_name("flota.html")
 sys.path.insert(0, str(RAIZ))
 
 from padrino import __version__  # noqa: E402
@@ -104,6 +108,7 @@ def generar(destino):
               .replace("{{TARJETAS}}", "\n".join(_tarjeta(r) for r in resumenes))
               .replace("{{VERSION}}", esc(__version__)))
     (destino / "index.html").write_text(pagina, encoding="utf-8")
+    (destino / "flota.html").write_bytes(VITRINA_PRO.read_bytes())
     return resumenes
 
 

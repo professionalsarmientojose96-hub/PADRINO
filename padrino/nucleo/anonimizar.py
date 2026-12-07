@@ -17,6 +17,9 @@ Qué se reemplaza:
   - Direcciones IPv4 e IPv6 (salvo 127.0.0.1, ::1 y similares) y MAC.
   - Correos electrónicos.
   - SIDs de usuarios (S-1-5-21-...).
+  - El objeto de un hallazgo cuando es una cuenta (`objeto()`): "ana desde
+    203.0.113.5", "ana (local)" o "ana" a secas en las reglas de CLAVES_CON_CUENTA.
+    Sin esto, los reportes anonimizados ocultaban la IP pero no la cuenta.
 
 Las cuentas del sistema (root, nobody...) se dejan visibles: son iguales en
 todos los equipos y saber que alguien intentó entrar como root importa.
@@ -47,6 +50,13 @@ _CUENTAS_GENERICAS = {"-", "system", "sistema", "local service", "network servic
                       "servicio local", "servicio de red", "anonymous logon",
                       # Linux: cuentas del sistema, iguales en todos los equipos
                       "root", "nobody", "daemon", "unknown", "(unknown)"}
+
+# Reglas cuyo objeto es una cuenta: "cuenta desde IP", "cuenta (local)" o solo "cuenta"
+CLAVES_CON_CUENTA = frozenset({
+    "inicio_fallido", "inicio_remoto", "inicio_root_remoto", "usuario_creado", "admin_agregado",
+    "cuenta_bloqueada", "sudo_fallido", "cron_modificado", "su_root",
+})
+_RE_OBJETO_CUENTA = re.compile(r"^(?P<cuenta>.+?)(?P<resto> desde (?P<origen>\S+)| \(local\))?$")
 
 _RE_IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 _RE_CORREO = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
@@ -174,6 +184,23 @@ class Anonimizador:
                 patron = re.compile(rf"(?i)(?<![\w-]){re.escape(nombre)}(?![\w-])")
                 texto = patron.sub(lambda _m, t=tipo, n=nombre: self.marcador(t, n), texto)
         return texto
+
+    def cuenta(self, nombre):
+        """Un nombre de cuenta suelto: las del sistema quedan visibles, las demás → USUARIO_n."""
+        if nombre.lower() in _CUENTAS_GENERICAS or _RE_MARCADOR.match(nombre) \
+                or _RE_SID.fullmatch(nombre):
+            return self.texto(nombre)   # un SID se oculta como SID_n
+        return self.marcador("USUARIO", nombre)
+
+    def objeto(self, clave, objeto):
+        """El objeto de un hallazgo de la regla `clave` (lo que el reporte lista con su conteo)."""
+        if not objeto or clave not in CLAVES_CON_CUENTA:
+            return self.texto(objeto)
+        m = _RE_OBJETO_CUENTA.match(objeto)
+        cuenta = self.cuenta(m["cuenta"])
+        if m["origen"]:
+            return f"{cuenta} desde {self.texto(m['origen'])}"
+        return cuenta + (m["resto"] or "")
 
     def evento(self, evento):
         """Copia anonimizada de un evento (no modifica el original)."""

@@ -5,6 +5,7 @@ Comandos:
     python -m padrino.windows.cli salud       Detecta problemas conocidos del equipo (por defecto: últimos 30 días).
     python -m padrino.windows.cli seguridad   Detecta actividad sospechosa (requiere administrador; últimos 30 días).
     python -m padrino.windows.cli reporte     Reporte HTML con semáforo, gráficas y resumen ejecutivo (PDF).
+    python -m padrino.windows.cli analizar    Hallazgos y resumen del equipo en JSON, sin los eventos (para la flota).
 
 Ejemplos:
     python -m padrino.windows.cli --log System --nivel error advertencia --dias 3
@@ -23,7 +24,7 @@ import sys
 import textwrap
 
 LARGO_MENSAJE = 400   # caracteres que se muestran de cada mensaje en pantalla
-DIAS_POR_COMANDO = {"eventos": 7, "salud": 30, "seguridad": 30, "reporte": 30}
+DIAS_POR_COMANDO = {"eventos": 7, "salud": 30, "seguridad": 30, "reporte": 30, "analizar": 30}
 ETIQUETA_GRAVEDAD = {"alta": "ALTA ", "media": "MEDIA", "baja": "BAJA "}
 
 
@@ -37,11 +38,13 @@ def crear_parser():
         epilog="Para leer Security, ejecuta la terminal como administrador.",
     )
     parser.add_argument("comando", nargs="?", default="eventos",
-                        choices=("eventos", "salud", "seguridad", "reporte"),
+                        choices=("eventos", "salud", "seguridad", "reporte", "analizar", "inventario"),
                         help="eventos: lista eventos filtrados (por defecto). "
                              "salud: detecta problemas conocidos del equipo. "
                              "seguridad: detecta actividad sospechosa (como administrador). "
-                             "reporte: genera un reporte HTML con todo lo anterior.")
+                             "reporte: genera un reporte HTML con todo lo anterior. "
+                             "analizar: guarda los hallazgos y el resumen del equipo en JSON, sin los eventos, para unirlo con otros equipos. "
+                             "inventario: lista el software instalado (con --salida, a CSV o JSON).")
     parser.add_argument("--log", nargs="+", default=None,
                         choices=["System", "Application", "Security"], metavar="LOG",
                         help="Logs a revisar: System, Application, Security "
@@ -72,10 +75,16 @@ def crear_parser():
                         help="Analizar eventos de un archivo JSON (p. ej. datos/windows/eventos_ejemplo.json "
                              "o una exportación) en lugar del Visor de eventos. Funciona sin Windows.")
     parser.add_argument("--salida", metavar="RUTA",
-                        help="Solo para 'reporte'. Dónde guardar el HTML "
-                             "(por defecto: salidas/reporte_FECHA.html).")
+                        help="Solo para 'reporte', 'analizar' e 'inventario'. Dónde guardar el HTML, el JSON o el CSV "
+                             "(por defecto: salidas/reporte_FECHA.html o salidas/analisis_EQUIPO_FECHA.json).")
     parser.add_argument("--abrir", action="store_true",
                         help="Solo para 'reporte'. Abrir el reporte en el navegador al terminar.")
+    parser.add_argument("--anonimizar", action="store_true",
+                        help="Solo para 'analizar'. Ocultar usuarios, equipos e IPs para compartirlo "
+                             "fuera de la empresa (un análisis anonimizado no se puede unir con otros).")
+    parser.add_argument("--inventario", action="store_true",
+                        help="Solo para 'analizar'. Incluir el software instalado en el equipo "
+                             "(nombre, versión y editor).")
     return parser
 
 
@@ -276,27 +285,41 @@ def quitar_security_sin_admin(args, lector, logs):
 # Comando: reporte
 # ---------------------------------------------------------------------------
 
-def comando_reporte(args, lector, desde):
-    import webbrowser
+def leer_y_evaluar(args, lector, desde, titulo):
+    """Lo común a reporte y analizar: lee los tres logs y evalúa salud y seguridad."""
     from datetime import datetime
 
     from padrino.windows.reglas import evaluar
     from padrino.windows.reglas.salud import REGLAS_SALUD
     from padrino.windows.reglas.seguridad import REGLAS_SEGURIDAD
-    from padrino.windows.reporte import generar_html, guardar
 
     logs = quitar_security_sin_admin(args, lector, args.log or ["System", "Application", "Security"])
-    print("PADRINO · Generando reporte...")
+    print(f"PADRINO · {titulo}...")
     leidos = leer_logs(lector, logs, args.maximo or 20000, desde, args.servidor)
     eventos = [e for lista in leidos.values() if lista for e in lista]
     revisados = [log for log, lista in leidos.items() if lista is not None]
     print(f"Eventos revisados: {len(eventos)} ({', '.join(revisados) or 'ninguno'})")
+    return {
+        "eventos": eventos,
+        "salud": evaluar(eventos, REGLAS_SALUD),
+        "seguridad": evaluar(eventos, REGLAS_SEGURIDAD),
+        "desde": desde,
+        "hasta": getattr(lector, "ultima_fecha", None) or datetime.now(),
+        "logs_revisados": revisados,
+        "seguridad_revisada": "Security" in revisados,
+    }
 
-    hasta = getattr(lector, "ultima_fecha", None) or datetime.now()
+
+def comando_reporte(args, lector, desde):
+    import webbrowser
+
+    from padrino.windows.reporte import generar_html, guardar
+
+    r = leer_y_evaluar(args, lector, desde, "Generando reporte")
     pagina = generar_html(
-        eventos, evaluar(eventos, REGLAS_SALUD), evaluar(eventos, REGLAS_SEGURIDAD),
-        desde=desde, hasta=hasta, logs_revisados=revisados,
-        seguridad_revisada="Security" in revisados, anonimizar=not args.sin_anonimizar,
+        r["eventos"], r["salud"], r["seguridad"],
+        desde=r["desde"], hasta=r["hasta"], logs_revisados=r["logs_revisados"],
+        seguridad_revisada=r["seguridad_revisada"], anonimizar=not args.sin_anonimizar,
     )
     ruta = guardar(pagina, args.salida)
     nota = "SIN anonimizar: no lo compartas" if args.sin_anonimizar else "anonimizado"
@@ -304,6 +327,22 @@ def comando_reporte(args, lector, desde):
     print("Para el PDF / resumen ejecutivo: ábrelo y usa el botón 'Guardar PDF'.")
     if args.abrir:
         webbrowser.open(ruta.resolve().as_uri())
+
+
+# ---------------------------------------------------------------------------
+# Comando: analizar
+# ---------------------------------------------------------------------------
+
+def comando_analizar(args, lector, desde):
+    from padrino.nucleo.analisis import construir, guardar, resumen_en_texto
+
+    r = leer_y_evaluar(args, lector, desde, "Analizando el equipo")
+    from padrino.windows.inventario import leer
+    from padrino.nucleo.inventario import para_analisis
+
+    analisis = construir(**r, plataforma="windows", anonimizar=args.anonimizar,
+                         inventario=para_analisis(args, leer))
+    print(resumen_en_texto(analisis, guardar(analisis, args.salida)))
 
 
 # ---------------------------------------------------------------------------
@@ -315,6 +354,11 @@ def main(argv=None):
     from padrino.windows.filtros import fecha_desde_dias
 
     args = crear_parser().parse_args(argv)
+    if args.comando == "inventario":       # no lee registros de eventos
+        from padrino.windows.inventario import leer
+        from padrino.nucleo.inventario import comando
+
+        return comando(args, leer, "windows")
     if args.dias is None:
         args.dias = DIAS_POR_COMANDO[args.comando]
 
@@ -341,7 +385,8 @@ def main(argv=None):
         desde = fecha_desde_dias(args.dias)
 
     comandos = {"eventos": comando_eventos, "salud": comando_salud,
-                "seguridad": comando_seguridad, "reporte": comando_reporte}
+                "seguridad": comando_seguridad, "reporte": comando_reporte,
+                "analizar": comando_analizar}
     comandos[args.comando](args, lector, desde)
     return 0
 
