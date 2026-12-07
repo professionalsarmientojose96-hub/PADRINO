@@ -32,8 +32,8 @@ def crear_parser():
     from padrino.windows.filtros import NIVELES_VALIDOS
 
     parser = argparse.ArgumentParser(
-        prog="awela",
-        description="AWELA — Advanced Windows Event Log Analyzer: revisa el Visor de eventos de Windows.",
+        prog="padrino",
+        description="PADRINO en Windows (tomado de AWELA 4.0.0): revisa el Visor de eventos.",
         epilog="Para leer Security, ejecuta la terminal como administrador.",
     )
     parser.add_argument("comando", nargs="?", default="eventos",
@@ -206,7 +206,7 @@ def diagnosticar(args, lector, desde, titulo, reglas, logs):
     from padrino.windows.reglas import GRAVEDADES, evaluar
 
     periodo = f"últimos {args.dias} días" if desde else "todo el historial disponible"
-    print(f"WELA · {titulo} — {periodo}")
+    print(f"PADRINO · {titulo} — {periodo}")
 
     leidos = leer_logs(lector, logs, args.maximo or 20000, desde, args.servidor)
     eventos = [e for lista in leidos.values() if lista for e in lista]
@@ -219,7 +219,7 @@ def diagnosticar(args, lector, desde, titulo, reglas, logs):
         if sin_leer:
             print(f"\nSin hallazgos en lo revisado, pero faltó: {', '.join(sin_leer)}.")
         else:
-            print("\nSin problemas conocidos en este periodo. La wela está tranquila.")
+            print("\nSin problemas conocidos en este periodo. El padrino está tranquilo.")
         return
 
     for h in hallazgos:
@@ -286,7 +286,7 @@ def comando_reporte(args, lector, desde):
     from padrino.windows.reporte import generar_html, guardar
 
     logs = quitar_security_sin_admin(args, lector, args.log or ["System", "Application", "Security"])
-    print("AWELA · Generando reporte...")
+    print("PADRINO · Generando reporte...")
     leidos = leer_logs(lector, logs, args.maximo or 20000, desde, args.servidor)
     eventos = [e for lista in leidos.values() if lista for e in lista]
     revisados = [log for log, lista in leidos.items() if lista is not None]

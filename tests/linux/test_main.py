@@ -74,4 +74,4 @@ def test_exportacion_anonimizada(tmp_path, capsys, monkeypatch):
 def test_fuera_de_linux_sin_archivo(monkeypatch, capsys):
     monkeypatch.setattr(main.sys, "platform", "win32")
     assert main.main([]) == 1
-    assert "AWELA" in capsys.readouterr().out
+    assert "Usa el comando padrino" in capsys.readouterr().out

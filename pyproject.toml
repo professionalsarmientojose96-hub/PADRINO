@@ -14,6 +14,9 @@ requires-python = ">=3.10"
 # En Linux no hay dependencias; en Windows solo pywin32 para leer el Visor de eventos
 dependencies = ['pywin32>=306; sys_platform == "win32"']
 
+[project.scripts]
+padrino = "padrino.main:main"
+
 [project.urls]
 Repositorio = "https://github.com/professionalsarmientojose96-hub/PADRINO"
 
@@ -25,8 +28,7 @@ include = ["padrino*"]
 
 [tool.setuptools.package-data]
 # Plantilla, estilos y gráficas del reporte HTML
-"padrino.windows.reporte" = ["*.html", "*.css", "*.js"]
-"padrino.linux.reporte" = ["*.html", "*.css", "*.js"]
+"padrino.nucleo.reporte" = ["*.html", "*.css", "*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
