@@ -1,6 +1,7 @@
 """Tests del reporte HTML, de los eventos de ejemplo y del camino completo desde auth.log."""
 
 import os
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -57,13 +58,23 @@ def _reporte(eventos, **opciones):
     return generar_html(eventos, salud, seguridad, logs_revisados=["journald"], **opciones)
 
 
-def test_reporte_de_ejemplo_tiene_identidad_y_datos_de_linux(ejemplo):
+def _visible(pagina):
+    """La página sin <style> ni <script> (el CSS y el JS sirven a las dos plataformas)."""
+    return re.sub(r"(?s)<(style|script)\b.*?</\1>", "", pagina)
+
+
+def test_reporte_de_ejemplo_tiene_identidad_de_padrino_y_datos_de_linux(ejemplo):
     pagina = _reporte(ejemplo, anonimizar=False)
-    assert "AWELO" in pagina and "A Watchful Eye on Linux Operations" in pagina
-    # Nada de la marca ni de los logs de Windows en lo visible (el CSS puede citar a AWELA)
-    assert "Advanced Windows" not in pagina and "AWELA ·" not in pagina
-    assert "Security" not in pagina and "auditoría" not in pagina
-    assert "Requiere atención" in pagina and "El welo está preocupado." in pagina
+    visible = _visible(pagina)
+    assert "<title>PADRINO · Reporte de servidor-demo</title>" in pagina
+    assert "Platform Audit, Detection &amp; Response" in visible
+    assert "Reporte de salud y seguridad · Linux" in visible
+    assert '<span class="plataforma linux">Linux</span>' in visible
+    # Nada de Windows en lo visible: ni chips, ni logs, ni niveles de auditoría
+    assert 'class="plataforma windows"' not in visible
+    assert "Security" not in visible and "auditoría" not in visible
+    assert "Eventos críticos, errores y advertencias por día" in visible
+    assert "Requiere atención" in visible and "El padrino está preocupado." in visible
     assert "40 intentos desde 203.0.113.45" in pagina      # ráfaga con su IP de origen
     assert "Apagado inesperado" in pagina
 
@@ -92,7 +103,7 @@ def test_comando_reporte(tmp_path, capsys):
     salida = tmp_path / "reporte.html"
     assert main.main(["reporte", "--desde-archivo", str(EJEMPLO), "--salida", str(salida)]) == 0
     assert "Reporte (anonimizado)" in capsys.readouterr().out
-    assert "AWELO" in salida.read_text(encoding="utf-8")
+    assert "<title>PADRINO · Reporte de" in salida.read_text(encoding="utf-8")
 
 
 # --- Camino completo desde un auth.log (lo mismo que prueba la CI en Debian/Fedora) ---

@@ -26,7 +26,7 @@ def test_reporte_de_ejemplo_completo(eventos_ejemplo):
 
 def test_semaforo_verde_sin_hallazgos():
     pagina = reporte([evento(7036, "Service Control Manager")])
-    assert 'class="semaforo verde"' in pagina and "La wela está tranquila" in pagina
+    assert 'class="semaforo verde"' in pagina and "El padrino está tranquilo" in pagina
 
 
 def test_texto_de_eventos_se_escapa():
@@ -49,12 +49,18 @@ def test_reporte_anonimizado_oculta_equipo_e_ip():
 def test_aviso_cuando_no_se_reviso_security():
     pagina = reporte([evento(7036, "Service Control Manager")], seguridad_revisada=False)
     assert "No se pudo leer el log <strong>Security</strong>" in pagina
+    assert "log Security no revisado (falta admin)" in pagina
+    assert "<code>sudo</code>" not in pagina                     # el aviso de Linux no sale
 
 
 def test_main_reporte_desde_archivo(tmp_path):
     salida = tmp_path / "reporte.html"
     assert main.main(["reporte", "--desde-archivo", str(EJEMPLO), "--salida", str(salida)]) == 0
-    assert salida.exists() and "AWELA" in salida.read_text(encoding="utf-8")
+    pagina = salida.read_text(encoding="utf-8")
+    assert "<title>PADRINO · Reporte de EQUIPO_1</title>" in pagina        # anonimizado
+    assert '<span class="plataforma windows">Windows</span>' in pagina
+    assert "Errores, advertencias y fallos de auditoría por día" in pagina
+    assert '"nombre": "Críticos"' not in pagina                         # Windows no tiene críticos
 
 
 def test_main_salud_y_seguridad_desde_archivo(capsys):
