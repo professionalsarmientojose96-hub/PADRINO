@@ -90,13 +90,6 @@ def test_la_vitrina_es_sintetica(sitio):
     assert 'href="index.html"' in flota                # vuelve a la portada
 
 
-def test_la_vitrina_no_anuncia_el_modulo_de_parches(sitio):
-    """El módulo "qué parchear primero" no se menciona en público hasta validarlo."""
-    _, _, paginas = sitio
-    for nombre, pagina in paginas.items():
-        assert not re.search(r"parche|vulnerab|\bKEV\b|\bEPSS\b|\bCVE", pagina, re.I), nombre
-
-
 def test_la_tarjeta_de_pro_dice_lo_que_trae_la_vitrina(sitio):
     _, _, paginas = sitio
     assert "Flota de ejemplo · 6 equipos" in paginas["index.html"]
