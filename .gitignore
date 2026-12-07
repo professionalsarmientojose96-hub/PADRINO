@@ -1,0 +1,38 @@
+# Exportaciones y reportes: pueden traer datos del equipo, NUNCA se suben
+salidas/*
+!salidas/.gitkeep
+*.csv
+*.json
+*.log
+*.log.*
+# Los eventos de ejemplo son sintéticos y sí se suben
+!datos/windows/eventos_ejemplo.json
+!datos/linux/eventos_ejemplo.json
+
+# Secretos del agente y del servidor: nunca se suben
+.env
+.env.*
+*.token
+*.key
+*.pem
+secretos/
+
+# Bases de datos locales
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+_site/
+
+# Editor
+.vscode/
+*.code-workspace

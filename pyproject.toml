@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]   # license como texto SPDX (PEP 639)
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "padrino"
+dynamic = ["version"]
+description = "PADRINO Core: análisis de registros de Windows y Linux (salud y seguridad), explicado en español."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "José Sarmiento Campos" }]
+requires-python = ">=3.10"
+# En Linux no hay dependencias; en Windows solo pywin32 para leer el Visor de eventos
+dependencies = ['pywin32>=306; sys_platform == "win32"']
+
+[project.urls]
+Repositorio = "https://github.com/professionalsarmientojose96-hub/PADRINO"
+
+[tool.setuptools.dynamic]
+version = { attr = "padrino.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["padrino*"]
+
+[tool.setuptools.package-data]
+# Plantilla, estilos y gráficas del reporte HTML
+"padrino.windows.reporte" = ["*.html", "*.css", "*.js"]
+"padrino.linux.reporte" = ["*.html", "*.css", "*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

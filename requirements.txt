@@ -1,0 +1,2 @@
+# En Linux no hace falta nada; en Windows, pywin32 para leer el Visor de eventos
+pywin32>=306; sys_platform == "win32"

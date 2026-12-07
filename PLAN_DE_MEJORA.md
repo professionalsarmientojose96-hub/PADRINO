@@ -1,0 +1,365 @@
+# Plan — PADRINO (Platform Audit, Detection & Response for Infrastructure, Nodes & Operations)
+
+**PADRINO** es *el padrino* de la familia: la versión Pro híbrida que junta a AWELA (Windows) y AWELO
+(Linux) para vigilar **varios equipos a la vez**, con historial, alertas y un panel. Lo que AWELA y
+AWELO hacen en un equipo, PADRINO lo hace en toda la infraestructura de una empresa.
+
+```
+AWELA    → Advanced Windows Event Log Analyzer       (la wela, Windows)       ✅ 4.0 LTS
+AWELO    → A Watchful Eye on Linux Operations        (el welo, Linux)         ✅ 4.0 LTS
+PADRINO  → Platform Audit, Detection & Response for  (el padrino, Pro híbrida) ← este plan
+           Infrastructure, Nodes & Operations
+```
+
+**Modelo: *open core* con licencia MIT.** Lo que corre en cada equipo es abierto, para que cualquiera
+pueda revisar qué lee y qué envía. Lo que une a muchos equipos (correlación, servidor, panel, alertas)
+es la parte de pago.
+
+Cada fase termina en algo que funciona y se puede subir por sí solo. Las tareas están pensadas como
+**un commit cada una** (los mensajes son sugerencias, en el estilo `[JSC:ADD]` / `[JSC:FIX]`). La
+columna **Repo** dice dónde va cada una: **Core** (público) o **Pro** (privado).
+
+---
+
+## Qué es "híbrido" en PADRINO
+
+1. **Windows y Linux juntos:** los mismos hallazgos, la misma escala de gravedad y un solo reporte.
+2. **Local y central:** cada equipo analiza sus propios registros (como hoy AWELA y AWELO) y solo manda
+   un resumen al servidor central. Funciona en la red de la empresa o en la nube.
+3. **Más adelante, teléfonos de la empresa**, a través del MDM que ya usen.
+
+---
+
+## Open core: qué es abierto y qué es de pago
+
+| **PADRINO Core** — repo público `PADRINO`, licencia **MIT** | **PADRINO Pro** — repo privado `PADRINO-Pro`, licencia comercial |
+|---|---|
+| Núcleo: formato de evento, motor de reglas, catálogo de hallazgos | Unir varios equipos: reporte de flota |
+| Anonimización y exportación | **Correlación entre equipos** (la misma IP atacando a varios) |
+| Lectores de Windows y Linux, reglas de salud y seguridad | Servidor central: API, base de datos, historial |
+| Reporte HTML de **un** equipo y comando `padrino` | Panel web, usuarios y roles, bitácora de auditoría |
+| **Agente** y el **formato de lo que envía** al servidor | Alertas, reportes ejecutivos programados, retención |
+| Auditor de Android por `adb` y reglas de móviles | Conectores con MDM (Android Management API, Intune) |
+| Instaladores del agente | Despliegue del servidor (Docker) y soporte |
+
+**La regla para decidir de qué lado va algo nuevo:** si sirve para revisar **un** equipo, es Core; si
+solo tiene sentido con **varios**, es Pro.
+
+Por qué así:
+
+- **Confianza:** el agente corre con permisos altos en los equipos del cliente; al ser abierto, la
+  empresa puede comprobar que solo envía hallazgos y resúmenes.
+- **El núcleo ya es público:** sale de AWELA y AWELO, que ya tienen licencia MIT; cerrarlo no
+  protegería nada.
+- **Portafolio y alcance:** el Core se ve en GitHub, con tests y CI, y es la puerta de entrada a Pro.
+- **Pro depende de Core, nunca al revés:** Pro instala Core como paquete (una versión fija, por tag) y
+  le agrega lo suyo. Core funciona completo sin Pro.
+
+---
+
+## Decisiones de arranque
+
+| Tema | Decisión | Por qué |
+|---|---|---|
+| Repositorios | **`PADRINO`** (público, Core) y **`PADRINO-Pro`** (privado) | El nombre visible en el portafolio es el abierto; lo de pago queda aparte |
+| Licencias | Core: **MIT**, igual que AWELA y AWELO. Pro: licencia comercial propia | MIT da confianza y adopción; lo valioso está en Pro |
+| Contribuciones a Core | Bajo MIT, sin acuerdo extra (CLA) | Lo que llega con MIT se puede usar también en Pro |
+| Relación con AWELA y AWELO | Se **copia** el código de las dos versiones 4.0.0 a Core; **las LTS no se tocan** | Quien usa las LTS no ve cambios; las correcciones de seguridad se aplican en los dos lados |
+| Lenguaje | Python 3.10+ | Mismo stack de la familia |
+| Agente (Core) | **Sin dependencias** en Linux; solo `pywin32` en Windows | Igual que hoy: fácil de instalar en servidores |
+| Servidor central (Pro) | Python + **FastAPI** + **SQLite** (PostgreSQL cuando haga falta) | Pocas piezas, se instala en una VM pequeña o con Docker |
+| Panel (Pro) | HTML generado en el servidor con el mismo estilo del reporte + Chart.js | Reusa lo que ya existe; sin framework de frontend |
+| Demos | En GitHub Pages del repo **público**: la de un equipo y la de flota (solo el HTML ya generado, con datos sintéticos) | Pages en un repo privado requiere plan de pago, y el HTML no expone el código de Pro |
+| Desarrollo | `pytest` + CI en Windows y Linux en los dos repos | Igual que la familia |
+| Dónde probar | Tu Windows + Ubuntu en WSL = **una flota híbrida de dos equipos** | No necesitas más computadoras; la CI agrega Debian, Fedora y Windows Server |
+| Ramas | `main` para la base; `padrino-0.1`, `padrino-0.2`… por fase, en el repo que toque | Mismo flujo que la familia |
+| Versiones | 0.1 a 0.5 por fase; **1.0** cuando esté listo para una empresa. Pro declara qué versión de Core usa | Deja claro que antes de 1.0 no es para producción |
+
+---
+
+## Principio central: los registros no salen del equipo
+
+El agente lee y evalúa los registros **en el propio equipo** y al servidor solo manda:
+
+- los **hallazgos** (clave, gravedad, cantidad, primera y última vez, objetos, ráfagas);
+- un **resumen** (eventos revisados, logs leídos, permisos, versión del agente);
+- el **inventario de software** instalado (nombre, versión y editor de cada programa o paquete), si el
+  administrador lo activa.
+
+Los mensajes completos de los eventos **no viajan** salvo que el administrador lo active para un
+hallazgo concreto. Como el agente y el formato de envío están en Core, **cualquiera puede verificarlo**.
+
+---
+
+## Arquitectura
+
+```
+ ─────────────────────── PADRINO Core (público, MIT) ───────────────────────
+ Equipo Windows                 Equipo Linux                 Android por adb
+ ┌──────────────────┐           ┌──────────────────┐         ┌──────────────┐
+ │ agente PADRINO   │           │ agente PADRINO   │         │ auditor adb  │
+ │ lector Windows   │           │ lector Linux     │         │ (un teléfono)│
+ │ núcleo: reglas   │           │ núcleo: reglas   │         └──────────────┘
+ └────────┬─────────┘           └────────┬─────────┘
+          │ HTTPS + token del equipo     │
+ ─────────┼──────────────────────────────┼──── PADRINO Pro (privado) ───────
+          └──────────────┬───────────────┘           MDM (Intune, Android Ent.)
+                         ▼                                          │ API
+              ┌────────────────────────────────────────────────────▼───┐
+              │ servidor PADRINO                                       │
+              │ API → SQLite → correlación entre equipos → alertas     │
+              │ panel web · reportes programados (PDF) · bitácora      │
+              └────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Estructura objetivo (al terminar la fase 4)
+
+```
+PADRINO/                         ← público, MIT
+├── padrino/
+│   ├── nucleo/                  # lo común, tomado de AWELA y AWELO
+│   │   ├── evento.py            # formato único de evento (+ plataforma)
+│   │   ├── reglas.py            # motor: Event ID + fuente (Windows) y fuente + patrón (Linux)
+│   │   ├── catalogo.py          # claves únicas de hallazgo
+│   │   ├── anonimizar.py        # patrones de Windows y de Linux juntos
+│   │   ├── exportar.py
+│   │   └── reporte/             # HTML con semáforo de un equipo
+│   ├── windows/                 # lector y reglas de AWELA
+│   ├── linux/                   # lectores, arranques, registros y reglas de AWELO
+│   ├── analisis.py              # hallazgos + resumen de un equipo (lo que se envía)
+│   └── agente/                  # recolecta, evalúa y envía; servicio de Windows / systemd
+├── docs/protocolo.md            # qué envía el agente, campo por campo
+├── main.py                      # padrino [eventos|salud|seguridad|reporte|analizar|agente]
+├── datos/  tests/  scripts/     # ejemplo sintético, tests, instaladores del agente
+├── .github/workflows/ci.yml     # Windows + Ubuntu + Debian + Fedora, demo en Pages
+├── LICENSE                      # MIT
+└── README.md
+
+PADRINO-Pro/                     ← privado, comercial
+├── padrino_pro/
+│   ├── flota.py                 # unir y correlacionar varios equipos
+│   ├── reporte_flota/           # reporte de varios equipos
+│   ├── servidor/                # API, base de datos, panel, usuarios, bitácora
+│   ├── alertas/                 # correo, webhook, reportes programados
+│   └── mdm/                     # conectores con Android Management API e Intune
+├── datos/                       # flota SINTÉTICA de ejemplo (Windows + Linux + teléfonos)
+├── tests/
+├── docker-compose.yml
+├── requirements.txt             # incluye padrino (Core) en una versión fija
+└── LICENSE                      # comercial
+```
+
+---
+
+## Catálogo único de claves (lo que ya coincide)
+
+AWELA y AWELO se diseñaron con las mismas claves cuando el problema es el mismo. Eso es lo que hace
+posible un reporte combinado:
+
+| Clave | Windows | Linux |
+|---|---|---|
+| `apagado_inesperado` | ✅ | ✅ |
+| `disco_sector`, `disco_controlador` | ✅ | ✅ |
+| `servicio_caido`, `servicio_no_inicia` | ✅ | ✅ |
+| `app_error` | ✅ | ✅ |
+| `log_borrado` | ✅ | ✅ |
+| `usuario_creado`, `admin_agregado` | ✅ | ✅ |
+| `inicio_fallido`, `inicio_remoto` | ✅ (RDP) | ✅ (SSH) |
+| `servicio_instalado` | ✅ | ✅ |
+| `ntfs_danado` → se unifica como **`fs_danado`** | ✅ | ✅ |
+
+Solo Windows: `pantallazo_azul`, `hardware_whea`, `driver_video`, `cuenta_bloqueada`, `app_colgada`…
+Solo Linux: `kernel_panic`, `memoria_agotada`, `sudo_fallido`, `cron_modificado`, `firewall_modificado`…
+
+---
+
+## Fase 0 — Preparación
+
+**Meta:** los dos repos listos y el código de las dos LTS copiado a Core, con sus tests pasando.
+
+| # | Tarea | Repo | Commit sugerido |
+|---|---|---|---|
+| 0.1 | Crear el repo **público** `PADRINO` con LICENSE (MIT), `.gitignore` (salidas, bases de datos, `.env`, tokens) y README que explique el modelo *open core* | Core | `[JSC:ADD] Estructura inicial de PADRINO Core` |
+| 0.2 | Copiar `winlogs/` de AWELA 4.0.0 a `padrino/windows/` y `awelo/` de AWELO 4.0.0 a `padrino/linux/` (cada `main.py` como `cli.py`), con sus tests y datos de ejemplo. Anotar el origen de cada parte | Core | `[JSC:ADD] Código tomado de AWELA 4.0.0 y AWELO 4.0.0` |
+| 0.3 | CI en Windows y Ubuntu con los 53 + 125 tests tal cual | Core | `[JSC:ADD] CI inicial en Windows y Linux` |
+| 0.4 | Crear el repo **privado** `PADRINO-Pro` con licencia comercial y `.gitignore`; instala Core desde GitHub por tag | Pro | `[JSC:ADD] Estructura inicial de PADRINO Pro` |
+
+**Listo cuando:** los 178 tests de las dos LTS pasan dentro de Core, en Windows y en Linux, y Pro
+puede hacer `import padrino`.
+
+**Avance (2026-12-04, local, sin subir):**
+
+- Core: `winlogs/` → `padrino/windows/` y `awelo/` → `padrino/linux/`. Cada `main.py` pasó a
+  `cli.py` (`python -m padrino.windows.cli`, `python -m padrino.linux.cli`). Tests en
+  `tests/windows/` y `tests/linux/`, datos sintéticos en `datos/windows/` y `datos/linux/`.
+  `pyproject.toml` para instalarlo con pip (incluye las plantillas del reporte) y versión `0.0.1`.
+- **178 tests pasan en Windows.** Las dos líneas de comandos funcionan con datos reales: el Visor de
+  eventos de tu Windows y el journal de Ubuntu (WSL).
+- CI escrita: Ubuntu 3.10/3.14, Windows, Debian y Fedora, lectura real e instalación con pip.
+- Pro: carpeta `PADRINO-Pro/` con `padrino_pro.verificar_core()`, 4 tests que pasan contra el Core
+  local, `requirements.txt` que instala Core por el tag `v0.0.1`, CI y aviso de licencia provisional.
+- Falta: crear los dos repos en GitHub, subirlos, el tag `v0.0.1` de Core y ver la CI en verde. En WSL
+  no hay `pytest` instalado, así que los tests en Linux se confirman en la CI.
+
+**Anotado para la fase 1:** los reportes y la ayuda todavía dicen AWELA/AWELO (y `WELA · Salud` en
+Windows); los eventos sintéticos de AWELO usan la fuente `"awelo"`; los scripts de tarea programada
+(`Programar-Tarea.ps1`, `programar.sh`, `Install.ps1`) no se copiaron: vuelven con el agente como
+servicio (tarea 3.4).
+
+---
+
+## Fase 1 — Núcleo común (PADRINO 0.1)
+
+**Meta:** un solo motor, un solo formato y un solo reporte para las dos plataformas. Un comando
+`padrino` que en cualquier equipo detecta si es Windows o Linux y hace lo que hoy hacen AWELA y AWELO.
+Toda esta fase es **Core**.
+
+| # | Tarea | Repo | Commit sugerido |
+|---|---|---|---|
+| 1.1 | `nucleo/evento.py`: formato único (`fecha, plataforma, equipo, log, nivel, fuente, event_id, mensaje, datos`) y conversión desde los de AWELA y AWELO | Core | `[JSC:ADD] Formato único de evento` |
+| 1.2 | `nucleo/reglas.py`: unir los dos motores partiendo del de AWELO, que ya extiende el de AWELA (patrones, umbrales, ráfagas por grupo); comprobar que las reglas de AWELA siguen funcionando igual | Core | `[JSC:ADD] Motor de reglas común` |
+| 1.3 | `nucleo/catalogo.py`: claves únicas, títulos y gravedades; `ntfs_danado` → `fs_danado` | Core | `[JSC:ADD] Catálogo único de hallazgos` |
+| 1.4 | `nucleo/anonimizar.py`: patrones de Windows (`C:\Users\…`, SIDs, dominios) + Linux (`/home/…`, `usuario@equipo`, IPv6, MAC) | Core | `[JSC:ADD] Anonimización común para Windows y Linux` |
+| 1.5 | Reporte común con identidad PADRINO (acento propio) y la plataforma visible en cada hallazgo | Core | `[JSC:ADD] Reporte con identidad de PADRINO` |
+| 1.6 | `main.py` con detección de plataforma y los comandos `eventos`, `salud`, `seguridad`, `reporte` | Core | `[JSC:ADD] Comando padrino para Windows y Linux` |
+| 1.7 | **Pruebas de equivalencia:** con los eventos de ejemplo de AWELA y de AWELO, PADRINO da exactamente los mismos hallazgos | Core | `[JSC:ADD] Pruebas de equivalencia con AWELA y AWELO` |
+| 1.8 | Demo de un equipo en GitHub Pages | Core | `[JSC:ADD] Demo de PADRINO Core` |
+
+**Listo cuando:** `padrino reporte` funciona en tu Windows y en Ubuntu (WSL) con el mismo código, y las
+pruebas de equivalencia pasan.
+
+---
+
+## Fase 2 — Varios equipos sin servidor (PADRINO 0.2)
+
+**Meta:** el primer valor real de Pro sin montar nada: juntar los análisis de varios equipos en un solo
+reporte y encontrar lo que solo se ve al mirarlos juntos.
+
+| # | Tarea | Repo | Commit sugerido |
+|---|---|---|---|
+| 2.1 | `padrino analizar --exportar equipo.json`: guarda los **hallazgos y el resumen** del equipo (no los eventos). Documentar el formato en `docs/protocolo.md` | Core | `[JSC:ADD] Exporta el análisis de un equipo` |
+| 2.2 | `flota.py`: unir varios análisis; semáforo por equipo y semáforo general | Pro | `[JSC:ADD] Une el análisis de varios equipos` |
+| 2.3 | **Correlación entre equipos:** la misma IP con `inicio_fallido` en varios equipos (RDP en Windows y SSH en Linux), la misma cuenta creada en varios equipos el mismo día, `log_borrado` en más de un equipo | Pro | `[JSC:ADD] Correlación de hallazgos entre equipos` |
+| 2.4 | Reporte de flota: tabla de equipos (plataforma, semáforo, último análisis) + hallazgos correlacionados arriba | Pro | `[JSC:ADD] Reporte de flota` |
+| 2.5 | Flota sintética de ejemplo (3 Windows + 3 Linux, IPs de documentación, nombres `*.example`) | Pro | `[JSC:ADD] Flota de ejemplo` |
+| 2.6 | Publicar el HTML del reporte de flota de ejemplo en Pages del repo público, como vitrina de Pro | Core | `[JSC:ADD] Demo del reporte de flota de PADRINO Pro` |
+| 2.7 | `padrino inventario`: software instalado con nombre, versión y editor. Windows: claves `Uninstall` del registro (64 y 32 bits, y las del usuario); Linux: `dpkg-query` o `rpm -qa`. Opcional en `analizar --exportar` y documentado en `docs/protocolo.md`. Sin dependencias nuevas | Core | `[JSC:ADD] Inventario de software del equipo` |
+
+**Listo cuando:** el análisis de tu Windows y el de tu Ubuntu (WSL) salen en un solo reporte, y una IP
+sintética que ataca a los dos aparece como **un solo hallazgo correlacionado**.
+
+---
+
+## Fase 3 — Agente y servidor central (PADRINO 0.3)
+
+**Meta:** que cada equipo mande su análisis solo, todos los días, a un servidor que guarda la historia.
+
+| # | Tarea | Repo | Commit sugerido |
+|---|---|---|---|
+| 3.1 | Servidor: API con FastAPI (`POST /api/analisis`, `GET /api/equipos`) y SQLite (equipos, análisis, hallazgos) | Pro | `[JSC:ADD] Servidor central con API y SQLite` |
+| 3.2 | **Alta de equipos:** el administrador genera un código de un solo uso; el agente lo cambia por un **token propio** que se guarda con permisos restringidos. Revocar un equipo invalida su token | Pro (servidor) + Core (agente) | `[JSC:ADD] Alta y baja de equipos con token propio` |
+| 3.3 | Agente: analiza, envía por HTTPS y, si no hay red, guarda y reintenta. Una opción `--mostrar` imprime exactamente lo que enviaría, sin enviarlo | Core | `[JSC:ADD] Agente que envía el análisis al servidor` |
+| 3.4 | Agente como servicio: systemd en Linux y servicio o tarea programada en Windows. Con el **mínimo de permisos**: grupo `adm`/`systemd-journal` en Linux; en Windows, revisar si basta el grupo *Lectores del registro de eventos* para Security antes de pedir administrador | Core | `[JSC:ADD] Agente como servicio con permisos mínimos` |
+| 3.5 | Equipos "sin reportar": si un equipo no manda nada en 48 horas, es un hallazgo (pudo apagarse, desinstalarse o ser atacado) | Pro | `[JSC:ADD] Detecta equipos que dejaron de reportar` |
+| 3.6 | Historial: cada análisis se guarda; un hallazgo que se repite se reconoce como el mismo | Pro | `[JSC:ADD] Historial de hallazgos por equipo` |
+
+**Listo cuando:** tu Windows y tu Ubuntu (WSL) mandan su análisis a un servidor local en `localhost`, y al
+detener el agente de uno, el servidor lo marca como "sin reportar".
+
+---
+
+## Fase 4 — Panel, alertas y reportes programados (PADRINO 0.4)
+
+**Meta:** que TI y la dirección vean el estado de todo sin abrir una terminal. Toda esta fase es **Pro**.
+
+| # | Tarea | Repo | Commit sugerido |
+|---|---|---|---|
+| 4.1 | Panel web: lista de equipos con semáforo, filtro por plataforma y gravedad, detalle por equipo | Pro | `[JSC:ADD] Panel web de la flota` |
+| 4.2 | Tendencias: hallazgos por día a 30 y 90 días; ¿el problema empeora o mejora? | Pro | `[JSC:ADD] Tendencias de hallazgos` |
+| 4.3 | Usuarios del panel con roles (**administrador** y **lector**), contraseñas con hash fuerte, sesión que expira | Pro | `[JSC:ADD] Usuarios y roles del panel` |
+| 4.4 | **Bitácora de auditoría:** quién entró, quién dio de alta o revocó equipos y quién cambió alertas. No se puede apagar desde el panel | Pro | `[JSC:ADD] Bitácora de auditoría del servidor` |
+| 4.5 | Alertas por correo (SMTP) y webhook (Teams, Slack) cuando aparece un hallazgo de gravedad alta o una correlación; sin repetir la misma alerta | Pro | `[JSC:ADD] Alertas por correo y webhook` |
+| 4.6 | Reporte ejecutivo semanal en PDF para la dirección | Pro | `[JSC:ADD] Reporte ejecutivo programado` |
+| 4.7 | Retención configurable (90 días por defecto) y borrado automático de lo viejo | Pro | `[JSC:ADD] Retención de datos configurable` |
+
+**Listo cuando:** un ataque sintético contra los dos equipos genera **una** alerta por correo a una
+cuenta de prueba, aparece en el panel y queda en la bitácora.
+
+---
+
+## Fase 5 — Móviles (PADRINO 0.5)
+
+El detalle y el porqué están en la
+[fase 5 del plan de AWELO](https://github.com/professionalsarmientojose96-hub/AWELO/blob/main/PLAN_DE_MEJORA.md#fase-5--puente-a-padrino-futuro-fuera-de-este-plan-awela-y-awelo-quedan-lts).
+En corto: no se leen registros del teléfono (Android no lo permite a una app normal y iOS no lo permite
+de ninguna forma); se usa el MDM de la empresa.
+
+| # | Tarea | Repo | Commit sugerido |
+|---|---|---|---|
+| 5.1 | Auditor por `adb` para un Android propio por USB: parche de seguridad, cifrado, ADB y opciones de desarrollador, origen de las apps | Core | `[JSC:ADD] Auditoría de Android por adb` |
+| 5.2 | Reglas de móviles: root, más de 90 días sin parche, ráfaga de desbloqueos fallidos (alta); sin cifrado o bloqueo, ADB activo, apps fuera de la tienda (media) | Core | `[JSC:ADD] Reglas de seguridad para móviles` |
+| 5.3 | Teléfonos sintéticos en la flota de ejemplo y en el panel | Pro | `[JSC:ADD] Teléfonos en la flota de ejemplo` |
+| 5.4 | Conector con Android Management API o Microsoft Graph (Intune) | Pro | `[JSC:ADD] Conector con el MDM` |
+
+**Listo cuando:** tu Android (con depuración USB activada por ti) aparece en el reporte con su semáforo,
+y la demo muestra teléfonos sintéticos junto a los equipos.
+
+---
+
+## Fase 6 — Listo para una empresa (PADRINO 1.0)
+
+| # | Tarea | Repo | Commit sugerido |
+|---|---|---|---|
+| 6.1 | Instaladores del agente: `.msi` o script firmado para Windows, `.deb`/`.rpm` para Linux | Core | `[JSC:ADD] Instaladores del agente` |
+| 6.2 | Servidor con `docker compose` (servidor + HTTPS con certificado) | Pro | `[JSC:ADD] Despliegue del servidor con Docker` |
+| 6.3 | Revisión de seguridad de los dos repos: dependencias, cabeceras HTTP, límites de la API, tokens | Core + Pro | `[JSC:FIX] Revisión de seguridad antes de 1.0` |
+| 6.4 | Documentación para administradores, aviso de privacidad modelo y guía de alta de equipos | Pro | `[JSC:ADD] Documentación para empresas` |
+| 6.5 | Licencia comercial de Pro y página del producto con la demo y el contacto | Pro + Core | `[JSC:ADD] Página y licencia de PADRINO Pro` |
+
+**Listo cuando:** alguien que no eres tú instala el servidor y dos agentes solo con la documentación.
+
+---
+
+## Reglas de privacidad y seguridad (todas las fases)
+
+1. **Nunca** se suben registros reales, bases de datos, tokens ni `.env` a ninguno de los dos repos.
+2. **Los registros no salen del equipo:** al servidor solo van hallazgos y resúmenes (ver *Principio central*).
+3. Exportaciones y reportes **anonimizados por defecto**; los datos reales solo en el servidor de la empresa.
+4. La demo y los tests usan **solo flotas sintéticas**: IPs de documentación (192.0.2.x, 198.51.100.x,
+   203.0.113.x) y nombres `*.example`.
+5. Todo texto que viene de los registros se escapa en el panel y en los reportes.
+6. Comunicación agente–servidor **solo por HTTPS**, con token por equipo y revocable.
+7. Solo equipos y teléfonos **de la empresa**, con aviso de privacidad (LFPDPPP en México). Nunca
+   ubicación, mensajes ni contenido personal.
+8. **El código de Pro nunca se copia a Core.** Al repo público solo llega el HTML ya generado de la demo.
+9. Las correcciones de seguridad que también afecten a AWELA o AWELO se publican en sus LTS (`4.0.x`).
+
+---
+
+## Decisiones
+
+| Decisión | Resultado | Cuándo |
+|---|---|---|
+| Modelo del producto | ✅ ***Open core***: Core público con licencia **MIT**, Pro privado con licencia comercial | Decidido el 2026-12-04 |
+| Dónde corre el servidor | Pendiente. Recomendación: primero en la red de la empresa (menos responsabilidad sobre datos ajenos); nube propia (SaaS) después | Antes de la fase 3 |
+| Canales de alertas | Pendiente. Recomendación: correo y webhook genérico; lo demás a pedido | Antes de la fase 4 |
+
+---
+
+## Orden y esfuerzo estimado
+
+| Fase | Contenido | Repo | Esfuerzo aproximado |
+|---|---|---|---|
+| 0 | Dos repos, código copiado, CI | Core + Pro | 1 sesión |
+| 1 | Núcleo común + equivalencia + demo | Core | 2–3 sesiones |
+| 2 | Varios equipos sin servidor + correlación | Pro (y exportación en Core) | 2 sesiones |
+| 3 | Agente y servidor central | Core (agente) + Pro (servidor) | 3–4 sesiones |
+| 4 | Panel, usuarios, bitácora, alertas, retención | Pro | 3–4 sesiones |
+| 5 | Móviles (adb y MDM) | Core (adb) + Pro (MDM) | 2–3 sesiones |
+| 6 | Instaladores, Docker, documentación | Core + Pro | 2–3 sesiones |
+
+La fase 1 ya da un **PADRINO Core** público y útil en cualquier equipo. La fase 2 es el primer valor de
+**Pro** sin montar servidor; la 3 y la 4 lo convierten en producto, y la 5 y la 6 lo preparan para
+venderse.

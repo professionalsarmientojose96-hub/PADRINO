@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="AWELA {{VERSION}}">
+<title>AWELA · Reporte de {{EQUIPO}}</title>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+
+<header class="banner">
+  <div class="contenedor">
+    <div class="fila">
+      <div class="marca">
+        <span class="buho" aria-hidden="true">🦉</span>
+        <div>
+          <h1>AWELA <small>Advanced Windows Event Log Analyzer</small></h1>
+          <p>Reporte de salud y seguridad del equipo</p>
+        </div>
+      </div>
+      <button class="boton no-imprimir" onclick="window.print()">Guardar PDF</button>
+    </div>
+    <div class="meta">
+      <div><span>Equipo</span>{{EQUIPO}}</div>
+      <div><span>Periodo</span>{{PERIODO}}</div>
+      <div><span>Logs revisados</span>{{LOGS}}</div>
+      <div><span>Generado</span>{{GENERADO}}</div>
+    </div>
+  </div>
+</header>
+
+<main class="contenedor">
+
+{{SEMAFORO}}
+
+<section>
+  <h2>Indicadores</h2>
+  <div class="kpis">
+{{KPIS}}
+  </div>
+</section>
+
+<section>
+  <h2>Resumen ejecutivo</h2>
+{{RESUMEN}}
+</section>
+
+<section>
+  <h2>Actividad</h2>
+  <div class="graficas">
+    <div class="panel">
+      <h3>Problemas registrados por día</h3>
+      <div class="lienzo"><canvas id="grafica-dias" role="img" aria-label="Errores, advertencias y fallos de auditoría por día"></canvas></div>
+      <p class="sin-graficas nota">Las gráficas usan Chart.js y necesitan conexión a internet.</p>
+    </div>
+    <div class="panel">
+      <h3>Hallazgos más frecuentes</h3>
+      <div class="lienzo"><canvas id="grafica-hallazgos" role="img" aria-label="Cantidad de veces de cada hallazgo"></canvas></div>
+      <p class="sin-graficas nota">Las gráficas usan Chart.js y necesitan conexión a internet.</p>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:1rem">
+    <h3>¿A qué hora pasan los problemas?</h3>
+    <p class="nota" style="margin-top:0">Errores, advertencias y fallos de auditoría por día de la semana y hora. Más oscuro = más eventos.</p>
+{{CALOR}}
+  </div>
+</section>
+
+<section>
+  <h2>Salud del sistema</h2>
+{{SALUD}}
+</section>
+
+<section>
+  <h2>Seguridad</h2>
+{{SEGURIDAD}}
+</section>
+
+<footer>
+  {{PRIVACIDAD}}
+  Generado con AWELA {{VERSION}}. Revisa solo equipos propios o que administres con permiso.
+</footer>
+
+</main>
+
+<script id="datos-reporte" type="application/json">{{DATOS}}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+{{JS}}
+</script>
+</body>
+</html>

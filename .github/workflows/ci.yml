@@ -1,0 +1,94 @@
+# CI de PADRINO Core
+# - Tests en Ubuntu (Python 3.10 y 3.14) y en Windows: los de AWELA y los de AWELO, juntos.
+# - Lectura real: el Visor de eventos del servidor Windows y el journal del servidor Ubuntu de GitHub.
+# - Contenedores Debian y Fedora: leen /var/log/auth.log y /var/log/secure con líneas SINTÉTICAS.
+# - Paquete: se instala con pip y se comprueba que trae la plantilla del reporte (así lo usa PADRINO Pro).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Tests (Ubuntu, Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false   # si falla una versión, las demás terminan igual
+      matrix:
+        python: ["3.10", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+      - name: Leer el journal real del servidor de GitHub
+        # sudo no conserva el PATH de setup-python: se le pasa la ruta completa de python
+        run: |
+          PY="$(command -v python)"
+          sudo "$PY" -m padrino.linux.cli --dias 1 --mostrar 3
+          sudo "$PY" -m padrino.linux.cli salud --dias 1
+          sudo "$PY" -m padrino.linux.cli seguridad --dias 1
+          sudo "$PY" -m padrino.linux.cli reporte --dias 1 --salida salidas/reporte_ci.html
+      - name: Instalar como paquete y usarlo desde otra carpeta
+        run: |
+          python -m pip install .
+          cd "$RUNNER_TEMP"
+          python - <<'EOF'
+          from importlib.resources import files
+          import padrino
+          for plataforma in ("windows", "linux"):
+              assert files(f"padrino.{plataforma}.reporte").joinpath("plantilla.html").is_file(), plataforma
+          print("padrino", padrino.__version__, "instalado con sus plantillas")
+          EOF
+
+  windows:
+    name: Tests y prueba real (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: Leer el Visor de eventos del servidor
+        run: |
+          python -m padrino.windows.cli --dias 1 --mostrar 2
+          python -m padrino.windows.cli salud --dias 7
+          python -m padrino.windows.cli reporte --dias 7 --salida salidas/reporte_ci.html
+
+  distros:
+    name: Archivos de log (${{ matrix.distro }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: debian
+            imagen: debian:stable-slim
+            instalar: apt-get update -qq && apt-get install -y -qq python3 python3-pytest
+            log: /var/log/auth.log
+          - distro: fedora
+            imagen: fedora:latest
+            instalar: dnf install -y -q python3 python3-pytest
+            log: /var/log/secure
+    container: ${{ matrix.imagen }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: ${{ matrix.instalar }}
+      - run: python3 -m pytest -q
+      - name: Fuerza bruta por SSH desde ${{ matrix.log }} (líneas sintéticas)
+        run: |
+          mkdir -p /var/log
+          for i in 1 2 3 4 5 6; do
+            echo "$(date '+%b %e %H:%M:%S') servidor-ci sshd[100$i]: Failed password for invalid user prueba$i from 203.0.113.7 port 4000$i ssh2" >> ${{ matrix.log }}
+          done
+          python3 -m padrino.linux.cli seguridad --origen archivos --log auth --dias 1 | tee salida.txt
+          grep -q "6 intentos desde 203.0.113.7" salida.txt

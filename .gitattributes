@@ -1,0 +1,4 @@
+# Normaliza los finales de línea de los archivos de texto
+* text=auto
+# Los scripts de Linux deben tener LF aunque se editen en Windows
+*.sh text eol=lf
