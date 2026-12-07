@@ -107,7 +107,7 @@ def test_la_ip_que_ataca_a_los_dos_ejemplos_aparece_en_los_dos():
     """Lo que necesita la correlación (2.3): la misma IP, real, en Windows y en Linux."""
     for plataforma, intentos in (("windows", 18), ("linux", 40)):
         (h,) = [h for h in _analisis(plataforma)["hallazgos"] if h["clave"] == "inicio_fallido"]
-        assert dict(h["ips"])["203.0.113.45"] == intentos
+        assert {ip: n for ip, n, *_ in h["ips"]}["203.0.113.45"] == intentos
 
 
 def test_rafagas_con_grupo_inicio_fin_y_cantidad():
@@ -126,7 +126,7 @@ def test_anonimizado_oculta_equipo_cuentas_e_ips(plataforma):
     assert anon["equipo"] == "EQUIPO_1"
     texto = json.dumps(anon, ensure_ascii=False)
     for h in real["hallazgos"]:
-        for ip, _ in h["ips"]:
+        for ip, *_ in h["ips"]:
             assert ip not in texto
     for cuenta in ("ana", "luis", "soporte", "soporte2", "oracle", "invitado", "administrador"):
         assert f'"{cuenta}"' not in texto and f'"{cuenta} ' not in texto, cuenta
@@ -139,9 +139,9 @@ def test_anonimizado_oculta_equipo_cuentas_e_ips(plataforma):
 def test_anonimizado_usa_los_mismos_marcadores_en_objetos_ips_y_rafagas():
     (h,) = [h for h in _analisis("linux", anonimizar=True)["hallazgos"] if h["clave"] == "inicio_fallido"]
     grupos = {r["grupo"] for r in h["rafagas"]}
-    ips = {ip for ip, _ in h["ips"]}
+    ips = {ip for ip, *_ in h["ips"]}
     assert grupos <= ips and all(g.startswith("IP_") for g in grupos)
-    assert any(o.startswith("root desde IP_") for o, _ in h["objetos"])   # root se deja ver
+    assert any(o.startswith("root desde IP_") for o, *_ in h["objetos"])   # root se deja ver
 
 
 # --- Validación ----------------------------------------------------------------
@@ -154,6 +154,8 @@ def test_anonimizado_usa_los_mismos_marcadores_en_objetos_ips_y_rafagas():
     (lambda a: a["resumen"].update(estado="azul"), "rojo, ambar o verde"),
     (lambda a: a["hallazgos"][0].pop("ips"), "faltan campos: ips"),
     (lambda a: a["hallazgos"][0].update(gravedad="extrema"), "gravedad o categoría"),
+    (lambda a: a["hallazgos"][0].update(objetos=[["ana", 1]]), r"\[nombre, veces, primero, ultimo\]"),
+    (lambda a: a["hallazgos"][0].update(ips=[["1.2.3.4", "2", "x", "y"]]), "elemento de ips"),
 ])
 def test_validar_rechaza_lo_que_no_es_del_protocolo(cambio, mensaje):
     a = json.loads(json.dumps(_analisis("windows")))
@@ -190,3 +192,21 @@ def test_resumen_en_texto():
     assert "Análisis de servidor-demo (Linux)" in texto and "11 de gravedad alta" in texto
     assert "203.0.113.45" in texto and "SIN anonimizar" in texto
     assert "no se puede unir" in A.resumen_en_texto(_analisis("linux", anonimizar=True), "x.json")
+
+
+def test_cada_objeto_e_ip_lleva_veces_y_su_primera_y_ultima_fecha():
+    """Lo que necesita la correlación para saber si pasó "el mismo día" en dos equipos."""
+    eventos, _, seguridad = _ejemplo("linux")
+    (h,) = [h for h in seguridad if h.regla.clave == "inicio_fallido"]
+    (a,) = [x for x in _analisis("linux")["hallazgos"] if x["clave"] == "inicio_fallido"]
+    for objeto, veces, primero, ultimo in a["objetos"]:
+        fechas = [e["fecha"] for e in h.eventos if (h.regla.objeto(e) or "").lower() == objeto.lower()]
+        assert veces == len(fechas) == h.por_objeto[objeto]
+        assert (primero, ultimo) == (min(fechas).isoformat(timespec="seconds"),
+                                     max(fechas).isoformat(timespec="seconds"))
+    ip, veces, primero, ultimo = [x for x in a["ips"] if x[0] == "203.0.113.45"][0]
+    fechas = [e["fecha"] for e in h.eventos if "203.0.113.45" in (h.regla.objeto(e) or "")]
+    assert veces == len(fechas) == 40
+    assert (primero, ultimo) == (min(fechas).isoformat(timespec="seconds"),
+                                 max(fechas).isoformat(timespec="seconds"))
+    assert sum(n for _, n, *_ in a["objetos"]) == sum(h.por_objeto.values())

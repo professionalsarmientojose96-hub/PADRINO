@@ -64,17 +64,42 @@ def estado_de(hallazgos):
     return "rojo" if "alta" in gravedades else "ambar" if "media" in gravedades else "verde"
 
 
+def _acumular(destino, nombre, veces, primero, ultimo):
+    """{nombre: [veces, primero, ultimo]}: suma las veces y amplía el rango de fechas."""
+    if nombre in destino:
+        actual = destino[nombre]
+        actual[0] += veces
+        actual[1], actual[2] = min(actual[1], primero), max(actual[2], ultimo)
+    else:
+        destino[nombre] = [veces, primero, ultimo]
+
+
+def _lista(acumulado):
+    """[[nombre, veces, primero, ultimo], ...] de más a menos veces, luego por nombre."""
+    return [[nombre, n, _fecha(a), _fecha(b)]
+            for nombre, (n, a, b) in sorted(acumulado.items(), key=lambda x: (-x[1][0], x[0]))]
+
+
+def _por_objeto(h):
+    """{objeto: [veces, primera, última]}, agrupando sin distinguir mayúsculas como por_objeto."""
+    nombres, acumulado = {}, {}
+    for e in h.eventos:
+        objeto = h.regla.objeto(e)
+        if objeto:
+            nombre = nombres.setdefault(objeto.lower(), objeto)
+            _acumular(acumulado, nombre, 1, e["fecha"], e["fecha"])
+    return acumulado
+
+
 def _hallazgo(h, categoria, anon):
     def oculto(texto):
         return anon.texto(texto) if anon else texto
 
-    objetos = Counter()
-    for objeto, veces in h.por_objeto.items():
-        objetos[anon.objeto(h.regla.clave, objeto) if anon else objeto] += veces
-    ips = Counter()
-    for objeto, veces in h.por_objeto.items():
+    objetos, ips = {}, {}
+    for objeto, (veces, primero, ultimo) in _por_objeto(h).items():
+        _acumular(objetos, anon.objeto(h.regla.clave, objeto) if anon else objeto, veces, primero, ultimo)
         for ip in ips_de(objeto):
-            ips[oculto(ip)] += veces
+            _acumular(ips, oculto(ip), veces, primero, ultimo)
     regla = h.regla
     return {
         "clave": regla.clave,
@@ -86,8 +111,8 @@ def _hallazgo(h, categoria, anon):
         "cantidad": h.cantidad,
         "primero": _fecha(h.primero),
         "ultimo": _fecha(h.ultimo),
-        "objetos": [[o, n] for o, n in sorted(objetos.items(), key=lambda x: (-x[1], x[0]))],
-        "ips": [[ip, n] for ip, n in sorted(ips.items(), key=lambda x: (-x[1], x[0]))],
+        "objetos": _lista(objetos),
+        "ips": _lista(ips),
         "rafagas": [{"grupo": oculto(g), "inicio": _fecha(a), "fin": _fecha(b), "cantidad": n}
                     for g, a, b, n in h.rafagas_por_grupo],
     }
@@ -162,7 +187,7 @@ def resumen_en_texto(analisis, ruta=None):
     ips = Counter()
     for h in analisis["hallazgos"]:
         if h["categoria"] == "seguridad":
-            ips.update(dict(h["ips"]))
+            ips.update({ip: n for ip, n, *_ in h["ips"]})
     lineas = [
         f"PADRINO · Análisis de {analisis['equipo']} ({NOMBRES_PLATAFORMA[analisis['plataforma']]})",
         f"  Eventos revisados: {r['eventos']} · {titulo}. {frase}",
@@ -200,7 +225,16 @@ def validar(analisis):
             raise AnalisisInvalido(f"hallazgo {i}: faltan campos: {', '.join(faltan)}")
         if h["gravedad"] not in GRAVEDADES or h["categoria"] not in CATEGORIAS:
             raise AnalisisInvalido(f"hallazgo {i} ({h['clave']}): gravedad o categoría inválida")
+        for campo in ("objetos", "ips"):
+            if not all(_entrada_valida(x) for x in h[campo]):
+                raise AnalisisInvalido(f"hallazgo {i} ({h['clave']}): cada elemento de {campo} "
+                                       "debe ser [nombre, veces, primero, ultimo]")
     return analisis
+
+
+def _entrada_valida(x):
+    return (isinstance(x, list) and len(x) == 4 and isinstance(x[0], str)
+            and isinstance(x[1], int) and isinstance(x[2], str) and isinstance(x[3], str))
 
 
 def cargar(ruta):

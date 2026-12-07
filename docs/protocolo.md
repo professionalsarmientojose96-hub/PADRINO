@@ -61,8 +61,10 @@ equipos y saber que alguien intentó entrar como root importa.
    "cantidad": 97,
    "primero": "2026-11-02T09:38:52",
    "ultimo": "2026-11-30T17:29:16",
-   "objetos": [["root desde 203.0.113.45", 16], ["admin desde 203.0.113.45", 10]],
-   "ips": [["203.0.113.45", 40], ["198.51.100.77", 12]],
+   "objetos": [["root desde 203.0.113.45", 16, "2026-11-27T03:12:41", "2026-11-27T03:18:17"],
+               ["admin desde 203.0.113.45", 10, "2026-11-27T03:12:05", "2026-11-27T03:19:41"]],
+   "ips": [["203.0.113.45", 40, "2026-11-27T03:12:05", "2026-11-27T03:19:53"],
+           ["198.51.100.77", 12, "2026-11-09T03:43:04", "2026-11-09T03:48:34"]],
    "rafagas": [{"grupo": "203.0.113.45", "inicio": "2026-11-27T03:12:05", "fin": "2026-11-27T03:19:53", "cantidad": 40}]
   }
  ]
@@ -95,8 +97,8 @@ Cada hallazgo:
 | `gravedad` | `alta`, `media` o `baja`. Puede ser mayor que la de la regla si hubo ráfagas |
 | `cantidad` | Eventos que cayeron en la regla |
 | `primero`, `ultimo` | Primera y última vez |
-| `objetos` | `[objeto, veces]` de mayor a menor: la cuenta y su origen, el disco, el servicio, el programa... |
-| `ips` | `[ip, veces]` de las IPs que aparecen en los objetos, sin las locales. Es lo que se compara entre equipos |
+| `objetos` | `[objeto, veces, primero, ultimo]` de más a menos veces: la cuenta y su origen, el disco, el servicio, el programa... con la primera y la última vez de cada uno |
+| `ips` | `[ip, veces, primero, ultimo]` de las IPs que aparecen en los objetos, sin las locales. Es lo que se compara entre equipos |
 | `rafagas` | Intentos seguidos que superaron el umbral (5 en 10 minutos en `inicio_fallido`). En Linux `grupo` es la IP; en Windows va vacío |
 
 ## Qué nunca lleva
