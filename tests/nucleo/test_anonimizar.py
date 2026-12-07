@@ -93,3 +93,38 @@ def test_anonimizar_eventos_mezclados_es_consistente():
     resultado = anonimizar_eventos(eventos, Anonimizador(usuarios=["x"], equipos=["y"]))
     assert [e["mensaje"] for e in resultado] == ["desde IP_1", "from IP_1"]
     assert {e["equipo"] for e in resultado} == {"EQUIPO_1"}           # el mismo equipo, un marcador
+
+
+# --- Objetos de los hallazgos ------------------------------------------------
+
+@pytest.mark.parametrize("clave, objeto, esperado", [
+    ("inicio_fallido", "ana desde 203.0.113.5", "USUARIO_1 desde IP_1"),
+    ("inicio_fallido", "ana (local)", "USUARIO_1 (local)"),
+    ("inicio_remoto", "luis desde 2001:db8::7", "USUARIO_1 desde IP_1"),
+    ("inicio_root_remoto", "root desde 203.0.113.5", "root desde IP_1"),
+    ("usuario_creado", "soporte2", "USUARIO_1"),
+    ("sudo_fallido", "pepe", "USUARIO_1"),
+    ("admin_agregado", "S-1-5-21-1000-2000-3000-1005", "SID_1"),
+    ("cuenta_bloqueada", "Administrador", "USUARIO_1"),
+    ("su_root", "nobody", "nobody"),
+    # Reglas cuyo objeto no es una cuenta: solo los patrones de siempre
+    ("servicio_caido", "nginx", "nginx"),
+    ("log_borrado", "/home/pepe/.bash_history", "/home/USUARIO_1/.bash_history"),
+    ("disco_sector", r"\Device\Harddisk1\DR1", r"\Device\Harddisk1\DR1"),
+])
+def test_objeto(anon, clave, objeto, esperado):
+    assert anon.objeto(clave, objeto) == esperado
+
+
+def test_objeto_y_mensaje_comparten_marcadores(anon):
+    """La misma cuenta es el mismo USUARIO_n en el objeto y en el mensaje del evento."""
+    marcador = anon.objeto("inicio_fallido", "luis desde 203.0.113.5")
+    assert anon.texto("Failed password for luis from 203.0.113.5 port 22 ssh2") == \
+        "Failed password for USUARIO_1 from IP_1 port 22 ssh2"
+    assert marcador == "USUARIO_1 desde IP_1"
+
+
+def test_las_claves_con_cuenta_existen_en_el_catalogo():
+    from padrino.nucleo.anonimizar import CLAVES_CON_CUENTA
+    from padrino.nucleo.catalogo import CATALOGO
+    assert CLAVES_CON_CUENTA <= set(CATALOGO)

@@ -120,6 +120,9 @@ class _Texto:
     def equipo(self, nombre):
         return self.anon.marcador("EQUIPO", nombre) if self.anon and nombre else nombre
 
+    def objeto(self, clave, objeto):
+        return self.anon.objeto(clave, objeto) if self.anon else objeto
+
 
 # ---------------------------------------------------------------- piezas HTML
 
@@ -204,7 +207,7 @@ def _hallazgo(h, texto, max_objetos=8):
     objetos = ""
     if h.por_objeto:
         lista = h.por_objeto.most_common(max_objetos)
-        items = "".join(f"<li>{esc(texto(nombre))}<b>{n}</b></li>" for nombre, n in lista)
+        items = "".join(f"<li>{esc(texto.objeto(r.clave, nombre))}<b>{n}</b></li>" for nombre, n in lista)
         resto = len(h.por_objeto) - max_objetos
         if resto > 0:
             items += f"<li>y {resto} más</li>"
