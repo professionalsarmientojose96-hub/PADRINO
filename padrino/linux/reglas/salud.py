@@ -13,6 +13,8 @@ Las reglas se evalúan en orden y un evento cuenta para una sola, por eso las
 más específicas (actualizaciones) van antes que las generales (servicios).
 """
 
+from padrino.nucleo.catalogo import reglas_de
+
 from . import Regla
 
 FUENTE_ARRANQUES = "awelo"   # fuente de los eventos que genera padrino.linux.arranques
@@ -170,3 +172,6 @@ REGLAS_SALUD = (
                       "Si es de un programa que ya no usas, desactívalo con systemctl disable.",
     ),
 )
+
+# Solo para eventos de linux; comprueba claves y gravedades contra padrino.nucleo.catalogo
+REGLAS_SALUD = reglas_de("linux", "salud", REGLAS_SALUD)

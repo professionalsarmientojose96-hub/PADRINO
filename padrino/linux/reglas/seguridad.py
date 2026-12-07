@@ -18,6 +18,8 @@ Uso responsable: revisa solo equipos propios o que administres con permiso.
 
 import re
 
+from padrino.nucleo.catalogo import reglas_de
+
 from . import Regla
 
 FUENTE_REGISTROS = "awelo"   # fuente de los eventos que genera padrino.linux.registros
@@ -179,3 +181,6 @@ REGLAS_SEGURIDAD = (
         recomendacion="Prefiere sudo, que registra cada comando. Si no reconoces la cuenta, revísala.",
     ),
 )
+
+# Solo para eventos de linux; comprueba claves y gravedades contra padrino.nucleo.catalogo
+REGLAS_SEGURIDAD = reglas_de("linux", "seguridad", REGLAS_SEGURIDAD)
