@@ -5,6 +5,8 @@ Los mensajes de Windows salen en el idioma del sistema, por eso las regex de
 extracción aceptan español e inglés.
 """
 
+from padrino.nucleo.catalogo import reglas_de
+
 from . import Regla
 
 # Patrones para sacar el nombre del servicio en los eventos del Service Control Manager
@@ -75,7 +77,7 @@ REGLAS_SALUD = (
         extraer=_DISCO,
     ),
     Regla(
-        clave="ntfs_danado",
+        clave="fs_danado",
         titulo="Sistema de archivos dañado",
         # Solo el 55: el 98 aparece en cada arranque y casi siempre dice "volumen sano"
         ids=frozenset({55}),
@@ -173,3 +175,6 @@ REGLAS_SALUD = (
         extraer=(r"(?:El programa|The program)\s+(\S+)",),
     ),
 )
+
+# Solo para eventos de windows; comprueba claves y gravedades contra padrino.nucleo.catalogo
+REGLAS_SALUD = reglas_de("windows", "salud", REGLAS_SALUD)

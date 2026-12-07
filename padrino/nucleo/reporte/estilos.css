@@ -1,6 +1,8 @@
-/* AWELO — estilos del reporte.
-   Misma familia visual que AWELA (encabezado azul marino, tarjetas con borde superior
-   de color, tipografía del sistema) con acento propio: violeta. AWELA usa verde azulado. */
+/* PADRINO — estilos del reporte común para Windows y Linux.
+   Misma familia visual que AWELA y AWELO (encabezado azul marino, tarjetas con borde
+   superior de color, tipografía del sistema) con acento propio: fucsia, que no se
+   confunde con los colores de gravedad (rojo, ámbar, azul, verde). Cada hallazgo lleva
+   el color de su plataforma: verde azulado de AWELA (Windows) y violeta de AWELO (Linux). */
 
 :root {
   --tinta: #1f2937;
@@ -8,7 +10,9 @@
   --borde: #e5e7eb;
   --fondo: #f8fafc;
   --tarjeta: #ffffff;
-  --acento: #6d28d9;
+  --acento: #a21caf;
+  --windows: #0f766e;
+  --linux: #6d28d9;
   --azul: #3a6ea5;
   --critico: #7f1d1d;
   --alta: #b91c1c;
@@ -26,7 +30,9 @@
     --borde: #2d3748;
     --fondo: #0b1220;
     --tarjeta: #111a2e;
-    --acento: #a78bfa;
+    --acento: #e879f9;
+    --windows: #2dd4bf;
+    --linux: #a78bfa;
     --azul: #7aa7d9;
     --critico: #fca5a5;
     --alta: #f87171;
@@ -52,7 +58,7 @@ body {
 
 /* ---------- Encabezado ---------- */
 .banner {
-  background: linear-gradient(135deg, #14213d 0%, #1f3b63 60%, #6d28d9 100%);
+  background: linear-gradient(135deg, #14213d 0%, #1f3b63 55%, #a21caf 100%);
   color: #fff;
   padding: 2.4rem 0 2rem;
 }
@@ -102,7 +108,7 @@ h2 {
 .luz.activa { opacity: 1; box-shadow: 0 0 12px currentColor; }
 .luz.rojo.activa { color: #ef4444; } .luz.ambar.activa { color: #f59e0b; } .luz.verde.activa { color: #22c55e; }
 .estado h2 { border: 0; padding: 0; margin: 0; font-size: 1.6rem; color: var(--color-estado); }
-.estado .welo { margin: .1rem 0 .4rem; font-style: italic; color: var(--tenue); }
+.estado .padrino { margin: .1rem 0 .4rem; font-style: italic; color: var(--tenue); }
 .estado p { margin: 0; }
 
 /* ---------- Indicadores ---------- */
@@ -174,6 +180,8 @@ h2 {
 .rafagas strong { color: var(--alta); }
 
 .chip { display: inline-block; padding: .05rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: .04em; }
+.plataforma { display: inline-block; padding: .02rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; border: 1.5px solid currentColor; }
+.plataforma.windows { color: var(--windows); } .plataforma.linux { color: var(--linux); }
 .chip.alta { background: var(--alta); } .chip.media { background: var(--media); } .chip.baja { background: var(--baja); }
 
 .vacio { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 1rem 1.2rem; color: var(--ok); font-weight: 600; }

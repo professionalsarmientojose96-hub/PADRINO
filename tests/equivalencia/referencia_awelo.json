@@ -1,0 +1,759 @@
+{
+ "generado_con": "AWELO 4.0.0",
+ "ejemplo": {
+  "eventos": 1406,
+  "salud": [
+   {
+    "clave": "disco_sector",
+    "titulo": "Error de lectura/escritura en disco",
+    "explicacion": "El disco no pudo leer o escribir algunos datos: puede tener sectores dañados.",
+    "recomendacion": "Respalda tus datos cuanto antes y revisa el estado del disco con: sudo smartctl -a /dev/DISCO (paquete smartmontools).",
+    "gravedad": "alta",
+    "cantidad": 5,
+    "primero": "2026-11-07T17:50:27",
+    "ultimo": "2026-11-13T10:58:11",
+    "objetos": [
+     [
+      "sdb",
+      5
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "kernel_panic",
+    "titulo": "Error grave del kernel (panic / oops)",
+    "explicacion": "El núcleo de Linux encontró un error del que no siempre puede recuperarse; es el equivalente al pantallazo azul de Windows.",
+    "recomendacion": "Actualiza el kernel y los drivers (sobre todo los de terceros, como NVIDIA o VirtualBox) y prueba la memoria RAM con memtest86+.",
+    "gravedad": "alta",
+    "cantidad": 3,
+    "primero": "2026-11-17T06:55:40",
+    "ultimo": "2026-11-17T06:56:40",
+    "objetos": [
+     [
+      "kernel NULL pointer dereference, address: 0000000000000008",
+      1
+     ],
+     [
+      "soft lockup - CPU#2 stuck for 22s! [kworker/2:1:4410]",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "smart_falla",
+    "titulo": "Disco con alerta SMART",
+    "explicacion": "El propio disco avisa que está fallando o a punto de fallar.",
+    "recomendacion": "Respalda tus datos hoy mismo y planea reemplazar el disco.",
+    "gravedad": "alta",
+    "cantidad": 3,
+    "primero": "2026-11-09T19:59:40",
+    "ultimo": "2026-11-12T21:57:09",
+    "objetos": [
+     [
+      "/dev/sdb",
+      3
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "disco_controlador",
+    "titulo": "Error de comunicación con el disco",
+    "explicacion": "Hubo fallas en la conexión con el disco (cable, puerto o controlador).",
+    "recomendacion": "Revisa el cable SATA o reacomoda el disco NVMe, prueba otro puerto y actualiza el firmware del disco y la BIOS.",
+    "gravedad": "alta",
+    "cantidad": 2,
+    "primero": "2026-11-12T08:04:36",
+    "ultimo": "2026-11-14T16:30:11",
+    "objetos": [
+     [
+      "ata2",
+      2
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "fs_danado",
+    "titulo": "Sistema de archivos con errores",
+    "explicacion": "El sistema de archivos tiene datos inconsistentes; Linux puede montarlo solo de lectura para protegerlo.",
+    "recomendacion": "Respalda y repara con fsck desde un live USB o al arrancar (sudo touch /forcefsck en sistemas antiguos). En XFS usa xfs_repair.",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-14T13:22:43",
+    "ultimo": "2026-11-14T13:22:43",
+    "objetos": [
+     [
+      "sdb1",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "apagado_inesperado",
+    "titulo": "Apagado inesperado",
+    "explicacion": "Un arranque terminó sin que el sistema se apagara correctamente: corte de luz, cuelgue total, botón de encendido o, en WSL, la máquina virtual se cerró de golpe.",
+    "recomendacion": "Si no fue un corte de luz, revisa si coincide con un kernel panic, falta de memoria o sobrecalentamiento, y mira los últimos mensajes de ese arranque con: journalctl -b -1 -e",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-17T06:56:40",
+    "ultimo": "2026-11-17T06:56:40",
+    "objetos": [],
+    "rafagas": []
+   },
+   {
+    "clave": "servicio_caido",
+    "titulo": "Servicio caído",
+    "explicacion": "Un servicio de systemd se detuvo con error.",
+    "recomendacion": "Revisa por qué con: systemctl status SERVICIO y journalctl -u SERVICIO -e. Si no lo usas, desactívalo.",
+    "gravedad": "media",
+    "cantidad": 7,
+    "primero": "2026-11-08T02:58:08",
+    "ultimo": "2026-11-14T14:55:32",
+    "objetos": [
+     [
+      "backup-nocturno",
+      4
+     ],
+     [
+      "nginx",
+      3
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "sobrecalentamiento",
+    "titulo": "Sobrecalentamiento",
+    "explicacion": "El procesador se calentó tanto que bajó su velocidad para protegerse.",
+    "recomendacion": "Limpia el polvo de ventiladores y disipador, revisa que el equipo respire bien y, si es laptop, considera cambiar la pasta térmica.",
+    "gravedad": "media",
+    "cantidad": 5,
+    "primero": "2026-11-20T16:31:42",
+    "ultimo": "2026-11-25T15:22:56",
+    "objetos": [
+     [
+      "CPU3",
+      5
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "app_error",
+    "titulo": "Programa cerrado por error",
+    "explicacion": "Un programa se cerró de golpe por un error interno (segfault o volcado de memoria).",
+    "recomendacion": "Actualiza ese programa. Si se repite, revisa el volcado con coredumpctl info PROGRAMA y busca el error en su gestor de incidencias.",
+    "gravedad": "media",
+    "cantidad": 3,
+    "primero": "2026-11-15T13:34:28",
+    "ultimo": "2026-11-23T19:21:52",
+    "objetos": [
+     [
+      "node",
+      1
+     ],
+     [
+      "python3",
+      2
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "disco_lleno",
+    "titulo": "Disco lleno",
+    "explicacion": "Un programa no pudo guardar datos porque el disco (o la partición) está lleno.",
+    "recomendacion": "Revisa el espacio con df -h y libera con: sudo apt clean, sudo journalctl --vacuum-size=200M y borrando archivos grandes (ncdu).",
+    "gravedad": "media",
+    "cantidad": 3,
+    "primero": "2026-11-13T20:32:29",
+    "ultimo": "2026-11-15T16:12:53",
+    "objetos": [],
+    "rafagas": []
+   },
+   {
+    "clave": "memoria_agotada",
+    "titulo": "Memoria agotada (OOM killer)",
+    "explicacion": "Se acabó la memoria y Linux cerró a la fuerza un programa para seguir funcionando.",
+    "recomendacion": "Revisa qué programa consume más memoria (top, htop), agrega swap o más RAM. En WSL puedes subir el límite en .wslconfig (memory=).",
+    "gravedad": "media",
+    "cantidad": 2,
+    "primero": "2026-11-18T08:53:47",
+    "ultimo": "2026-11-20T08:44:34",
+    "objetos": [
+     [
+      "java",
+      2
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "actualizacion_fallida",
+    "titulo": "Actualización fallida",
+    "explicacion": "El sistema no pudo descargar o instalar actualizaciones.",
+    "recomendacion": "Corre a mano: sudo apt update && sudo apt upgrade (o sudo dnf upgrade) y lee el error. Si la distro ya no tiene soporte, migra a una versión vigente.",
+    "gravedad": "baja",
+    "cantidad": 3,
+    "primero": "2026-11-11T06:25:55",
+    "ultimo": "2026-11-15T06:37:28",
+    "objetos": [
+     [
+      "apt-daily-upgrade",
+      2
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "servicio_no_inicia",
+    "titulo": "Servicio que no inicia",
+    "explicacion": "Un servicio de systemd falló al arrancar.",
+    "recomendacion": "Revisa su configuración con: systemctl status SERVICIO. Si es de un programa que ya no usas, desactívalo con systemctl disable.",
+    "gravedad": "baja",
+    "cantidad": 3,
+    "primero": "2026-11-14T13:10:10",
+    "ultimo": "2026-11-14T14:55:31",
+    "objetos": [
+     [
+      "nginx",
+      3
+     ]
+    ],
+    "rafagas": []
+   }
+  ],
+  "seguridad": [
+   {
+    "clave": "inicio_fallido",
+    "titulo": "Intentos fallidos de inicio de sesión por SSH",
+    "explicacion": "Alguien intentó entrar por SSH con una contraseña incorrecta o un usuario que no existe. Muchos intentos seguidos desde la misma IP son un ataque de fuerza bruta.",
+    "recomendacion": "Usa llaves en lugar de contraseñas (PasswordAuthentication no), no expongas SSH a internet si no hace falta e instala fail2ban para bloquear IPs.",
+    "gravedad": "alta",
+    "cantidad": 97,
+    "primero": "2026-11-02T09:38:52",
+    "ultimo": "2026-11-30T17:29:16",
+    "objetos": [
+     [
+      "admin desde 198.51.100.115",
+      1
+     ],
+     [
+      "admin desde 198.51.100.117",
+      1
+     ],
+     [
+      "admin desde 198.51.100.122",
+      1
+     ],
+     [
+      "admin desde 198.51.100.123",
+      1
+     ],
+     [
+      "admin desde 198.51.100.33",
+      1
+     ],
+     [
+      "admin desde 198.51.100.5",
+      1
+     ],
+     [
+      "admin desde 198.51.100.68",
+      1
+     ],
+     [
+      "admin desde 198.51.100.77",
+      5
+     ],
+     [
+      "admin desde 198.51.100.86",
+      1
+     ],
+     [
+      "admin desde 203.0.113.45",
+      10
+     ],
+     [
+      "git desde 198.51.100.115",
+      1
+     ],
+     [
+      "git desde 198.51.100.143",
+      1
+     ],
+     [
+      "git desde 198.51.100.180",
+      1
+     ],
+     [
+      "git desde 198.51.100.195",
+      1
+     ],
+     [
+      "git desde 198.51.100.221",
+      1
+     ],
+     [
+      "git desde 198.51.100.66",
+      1
+     ],
+     [
+      "oracle desde 198.51.100.100",
+      1
+     ],
+     [
+      "oracle desde 198.51.100.109",
+      1
+     ],
+     [
+      "oracle desde 198.51.100.11",
+      1
+     ],
+     [
+      "oracle desde 198.51.100.134",
+      1
+     ],
+     [
+      "oracle desde 198.51.100.193",
+      1
+     ],
+     [
+      "oracle desde 198.51.100.209",
+      1
+     ],
+     [
+      "oracle desde 198.51.100.81",
+      1
+     ],
+     [
+      "oracle desde 203.0.113.45",
+      7
+     ],
+     [
+      "root desde 198.51.100.123",
+      1
+     ],
+     [
+      "root desde 198.51.100.133",
+      1
+     ],
+     [
+      "root desde 198.51.100.138",
+      1
+     ],
+     [
+      "root desde 198.51.100.187",
+      1
+     ],
+     [
+      "root desde 198.51.100.189",
+      1
+     ],
+     [
+      "root desde 198.51.100.246",
+      1
+     ],
+     [
+      "root desde 198.51.100.36",
+      1
+     ],
+     [
+      "root desde 198.51.100.5",
+      1
+     ],
+     [
+      "root desde 198.51.100.51",
+      1
+     ],
+     [
+      "root desde 198.51.100.86",
+      1
+     ],
+     [
+      "root desde 198.51.100.88",
+      1
+     ],
+     [
+      "root desde 198.51.100.90",
+      1
+     ],
+     [
+      "root desde 203.0.113.45",
+      16
+     ],
+     [
+      "test desde 198.51.100.108",
+      1
+     ],
+     [
+      "test desde 198.51.100.11",
+      1
+     ],
+     [
+      "test desde 198.51.100.201",
+      1
+     ],
+     [
+      "test desde 198.51.100.74",
+      1
+     ],
+     [
+      "test desde 198.51.100.77",
+      4
+     ],
+     [
+      "test desde 198.51.100.95",
+      1
+     ],
+     [
+      "ubuntu desde 198.51.100.101",
+      1
+     ],
+     [
+      "ubuntu desde 198.51.100.154",
+      1
+     ],
+     [
+      "ubuntu desde 198.51.100.198",
+      1
+     ],
+     [
+      "ubuntu desde 198.51.100.20",
+      1
+     ],
+     [
+      "ubuntu desde 198.51.100.34",
+      1
+     ],
+     [
+      "ubuntu desde 198.51.100.51",
+      1
+     ],
+     [
+      "ubuntu desde 198.51.100.8",
+      1
+     ],
+     [
+      "ubuntu desde 203.0.113.45",
+      7
+     ],
+     [
+      "user desde 198.51.100.77",
+      3
+     ]
+    ],
+    "rafagas": [
+     [
+      "198.51.100.77",
+      "2026-11-09T03:43:04",
+      "2026-11-09T03:48:34",
+      12
+     ],
+     [
+      "203.0.113.45",
+      "2026-11-27T03:12:05",
+      "2026-11-27T03:19:53",
+      40
+     ]
+    ]
+   },
+   {
+    "clave": "log_borrado",
+    "titulo": "Registros borrados o vaciados",
+    "explicacion": "Alguien borró, vació o rotó a la fuerza los registros del sistema. Es lo que hace un intruso para borrar sus huellas, aunque también puede ser limpieza.",
+    "recomendacion": "Confirma quién lo hizo y por qué. Si no fue a propósito, revisa los demás hallazgos de seguridad y considera enviar los logs a otro equipo.",
+    "gravedad": "alta",
+    "cantidad": 2,
+    "primero": "2026-11-27T03:28:30",
+    "ultimo": "2026-11-27T03:29:48",
+    "objetos": [
+     [
+      "/var/log/auth.log",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "admin_agregado",
+    "titulo": "Usuario agregado a un grupo de administradores",
+    "explicacion": "Una cuenta obtuvo permisos de administrador (grupo sudo, wheel o admin).",
+    "recomendacion": "Verifica que el cambio esté autorizado; si no, quítala con: sudo gpasswd -d USUARIO sudo",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-27T03:23:48",
+    "ultimo": "2026-11-27T03:23:48",
+    "objetos": [
+     [
+      "soporte",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "usuario_creado",
+    "titulo": "Usuario creado",
+    "explicacion": "Se creó una cuenta de usuario nueva.",
+    "recomendacion": "Confirma que la cuenta sea legítima; los intrusos crean cuentas para volver a entrar. Si no la reconoces, bloquéala: sudo usermod -L USUARIO",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-27T03:22:18",
+    "ultimo": "2026-11-27T03:22:18",
+    "objetos": [
+     [
+      "soporte",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "inicio_root_remoto",
+    "titulo": "Inicio de sesión como root por SSH",
+    "explicacion": "Alguien entró por SSH directamente con la cuenta root, que tiene control total.",
+    "recomendacion": "Si no fuiste tú, cambia las credenciales de root ya. Desactiva el acceso directo: PermitRootLogin no en /etc/ssh/sshd_config y usa sudo.",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-27T03:21:28",
+    "ultimo": "2026-11-27T03:21:28",
+    "objetos": [
+     [
+      "root desde 203.0.113.45",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "inicio_remoto",
+    "titulo": "Inicio de sesión remoto por SSH",
+    "explicacion": "Alguien entró al equipo por SSH. Es normal si tú o tu equipo lo usan; revisa que las cuentas y las IPs sean conocidas.",
+    "recomendacion": "Si ves una IP o cuenta que no reconoces, cambia la contraseña de esa cuenta y revisa ~/.ssh/authorized_keys.",
+    "gravedad": "media",
+    "cantidad": 21,
+    "primero": "2026-11-02T09:08:16",
+    "ultimo": "2026-11-30T08:31:40",
+    "objetos": [
+     [
+      "ana desde 192.0.2.10",
+      8
+     ],
+     [
+      "luis desde 192.0.2.11",
+      13
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "sudo_fallido",
+    "titulo": "Intentos fallidos de sudo",
+    "explicacion": "Alguien intentó usar sudo con la contraseña incorrecta o desde una cuenta sin permiso de administrador.",
+    "recomendacion": "Si no fuiste tú, alguien está usando esa cuenta: cambia su contraseña y revisa quién tiene acceso al equipo.",
+    "gravedad": "media",
+    "cantidad": 4,
+    "primero": "2026-11-14T15:16:07",
+    "ultimo": "2026-11-25T17:15:37",
+    "objetos": [
+     [
+      "invitado",
+      1
+     ],
+     [
+      "luis",
+      3
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "cron_modificado",
+    "titulo": "Tareas programadas (cron) modificadas",
+    "explicacion": "Se cambiaron las tareas programadas de una cuenta. Cron es otra forma común de que un intruso ejecute algo cada cierto tiempo.",
+    "recomendacion": "Revisa las tareas con: sudo crontab -l -u USUARIO",
+    "gravedad": "media",
+    "cantidad": 2,
+    "primero": "2026-11-06T12:40:53",
+    "ultimo": "2026-11-27T03:25:47",
+    "objetos": [
+     [
+      "ana",
+      1
+     ],
+     [
+      "soporte",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "firewall_modificado",
+    "titulo": "Firewall modificado o apagado",
+    "explicacion": "Se cambiaron las reglas del firewall o se apagó. Un puerto abierto de más deja entrar conexiones que antes se bloqueaban.",
+    "recomendacion": "Revisa el estado actual (sudo ufw status verbose o sudo nft list ruleset) y deshaz lo que no reconozcas.",
+    "gravedad": "media",
+    "cantidad": 1,
+    "primero": "2026-11-27T03:27:09",
+    "ultimo": "2026-11-27T03:27:09",
+    "objetos": [
+     [
+      "ufw disable",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "servicio_instalado",
+    "titulo": "Servicio habilitado",
+    "explicacion": "Se habilitó un servicio para que arranque solo con el sistema. Es una forma común de que un programa malicioso sobreviva a los reinicios.",
+    "recomendacion": "Revisa qué hace: systemctl cat SERVICIO. Si no lo reconoces, deshabilítalo: sudo systemctl disable --now SERVICIO",
+    "gravedad": "media",
+    "cantidad": 1,
+    "primero": "2026-11-27T03:26:27",
+    "ultimo": "2026-11-27T03:26:27",
+    "objetos": [
+     [
+      "actualizador.service",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "su_root",
+    "titulo": "Cambio a root con su",
+    "explicacion": "Una cuenta se cambió a root con su. Es normal si administras el equipo.",
+    "recomendacion": "Prefiere sudo, que registra cada comando. Si no reconoces la cuenta, revísala.",
+    "gravedad": "baja",
+    "cantidad": 4,
+    "primero": "2026-11-09T10:19:10",
+    "ultimo": "2026-11-24T13:21:45",
+    "objetos": [
+     [
+      "ana",
+      4
+     ]
+    ],
+    "rafagas": []
+   }
+  ],
+  "anonimizacion_sha256": "5ac45518773097a8871ccf429626e8a839df0ff04da6919c27e3d065c5f91f99"
+ },
+ "casos_limite": {
+  "eventos": 19,
+  "salud": [],
+  "seguridad": [
+   {
+    "clave": "inicio_fallido",
+    "titulo": "Intentos fallidos de inicio de sesión por SSH",
+    "explicacion": "Alguien intentó entrar por SSH con una contraseña incorrecta o un usuario que no existe. Muchos intentos seguidos desde la misma IP son un ataque de fuerza bruta.",
+    "recomendacion": "Usa llaves en lugar de contraseñas (PasswordAuthentication no), no expongas SSH a internet si no hace falta e instala fail2ban para bloquear IPs.",
+    "gravedad": "alta",
+    "cantidad": 19,
+    "primero": "2026-11-02T03:00:00",
+    "ultimo": "2026-11-02T03:11:00",
+    "objetos": [
+     [
+      "pruebaa0 desde 203.0.113.10",
+      1
+     ],
+     [
+      "pruebaa1 desde 203.0.113.10",
+      1
+     ],
+     [
+      "pruebaa2 desde 203.0.113.10",
+      1
+     ],
+     [
+      "pruebaa3 desde 203.0.113.10",
+      1
+     ],
+     [
+      "pruebaa4 desde 203.0.113.10",
+      1
+     ],
+     [
+      "pruebab0 desde 203.0.113.20",
+      1
+     ],
+     [
+      "pruebab1 desde 203.0.113.20",
+      1
+     ],
+     [
+      "pruebab2 desde 203.0.113.20",
+      1
+     ],
+     [
+      "pruebab3 desde 203.0.113.20",
+      1
+     ],
+     [
+      "pruebac0 desde 198.51.100.30",
+      1
+     ],
+     [
+      "pruebac1 desde 198.51.100.30",
+      1
+     ],
+     [
+      "pruebac2 desde 198.51.100.30",
+      1
+     ],
+     [
+      "pruebac3 desde 198.51.100.30",
+      1
+     ],
+     [
+      "pruebac4 desde 198.51.100.30",
+      1
+     ],
+     [
+      "pruebad0 desde 198.51.100.40",
+      1
+     ],
+     [
+      "pruebad1 desde 198.51.100.40",
+      1
+     ],
+     [
+      "pruebad2 desde 198.51.100.40",
+      1
+     ],
+     [
+      "pruebad3 desde 198.51.100.40",
+      1
+     ],
+     [
+      "pruebad4 desde 198.51.100.40",
+      1
+     ]
+    ],
+    "rafagas": [
+     [
+      "198.51.100.30",
+      "2026-11-02T03:00:00",
+      "2026-11-02T03:10:00",
+      5
+     ],
+     [
+      "203.0.113.10",
+      "2026-11-02T03:00:00",
+      "2026-11-02T03:09:00",
+      5
+     ]
+    ]
+   }
+  ],
+  "anonimizacion_sha256": "7630d4c8ef2f68a4938fee851020910f9ae835556f9ba254e67de57a969268ef"
+ }
+}

@@ -2,9 +2,12 @@
 
 [![CI](https://github.com/professionalsarmientojose96-hub/PADRINO/actions/workflows/ci.yml/badge.svg)](https://github.com/professionalsarmientojose96-hub/PADRINO/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-0f766e)](LICENSE)
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.0.1%20(fase%200)-6d28d9)](PLAN_DE_MEJORA.md)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.1.0-6d28d9)](PLAN_DE_MEJORA.md)
 
 *El padrino de la familia: cuida a todos tus equipos, Windows y Linux.*
+
+**[Ver la demo](https://professionalsarmientojose96-hub.github.io/PADRINO/)**: el reporte de un equipo
+Windows y de un servidor Linux, con datos sintéticos.
 
 **PADRINO Core** es la parte abierta de PADRINO: lo que corre en **cada equipo**. Lee los registros de
 Windows y de Linux, detecta problemas de salud y actividad sospechosa, y los explica en español con un
@@ -14,7 +17,7 @@ reporte claro. Es la evolución de dos herramientas que ya existen:
 |---|---|---|
 | [AWELA](https://github.com/professionalsarmientojose96-hub/Advanced_Windows_Event_Log_Analyzer) — *Advanced Windows Event Log Analyzer* | Windows | 4.0 LTS |
 | [AWELO](https://github.com/professionalsarmientojose96-hub/AWELO) — *A Watchful Eye on Linux Operations* | Linux | 4.0 LTS |
-| **PADRINO Core** | Windows + Linux | En desarrollo (fase 0) |
+| **PADRINO Core** | Windows + Linux | En desarrollo (fase 1) |
 
 ## Open core
 
@@ -31,38 +34,53 @@ El agente es abierto a propósito: corre con permisos altos en tus equipos, así
 ¿Te interesa PADRINO Pro para tu empresa? Escríbeme a
 **[professional.sarmientojose96@gmail.com](mailto:professional.sarmientojose96@gmail.com)**.
 
-## Estado: fase 0
+## Estado: fase 1 (núcleo común)
 
-El código de AWELA 4.0.0 y de AWELO 4.0.0 ya vive aquí, **sin cambios de comportamiento**, con sus
-178 tests pasando en Windows y en Linux. La fase 1 lo une en un núcleo común con un solo comando
-`padrino`. Ver [PLAN_DE_MEJORA.md](PLAN_DE_MEJORA.md).
+El código de AWELA 4.0.0 y de AWELO 4.0.0 vive aquí y se está uniendo en un **núcleo común**: un solo
+formato de evento, un solo motor de reglas, un catálogo único de hallazgos, una sola anonimización y
+un solo reporte con identidad de PADRINO. Los hallazgos de los eventos de ejemplo son **los mismos que
+daban AWELA y AWELO** (comprobado campo por campo); el único cambio de nombre es `ntfs_danado` →
+`fs_danado`. Ya hay un solo comando, `padrino`, que funciona en Windows y en Linux con el mismo código.
+Ver [PLAN_DE_MEJORA.md](PLAN_DE_MEJORA.md).
 
-| Carpeta | Viene de |
+| Carpeta | Qué hay |
 |---|---|
-| `padrino/windows/` | AWELA 4.0.0 (`winlogs/` y `main.py` → `cli.py`) |
-| `padrino/linux/` | AWELO 4.0.0 (`awelo/` y `main.py` → `cli.py`) |
-| `tests/windows/`, `tests/linux/` | Los tests de cada una |
-| `datos/windows/`, `datos/linux/` | Sus eventos de ejemplo **sintéticos** y sus generadores |
+| `padrino/nucleo/` | Lo común: `evento.py`, `reglas.py`, `catalogo.py`, `anonimizar.py` y `reporte/` |
+| `padrino/windows/` | Lector y reglas de AWELA 4.0.0 (`winlogs/` y `main.py` → `cli.py`) |
+| `padrino/linux/` | Lectores, arranques, registros y reglas de AWELO 4.0.0 (`awelo/` y `main.py` → `cli.py`) |
+| `padrino/main.py` | El comando `padrino`: detecta la plataforma y usa el CLI que corresponde |
+| `tests/` | 312 tests, incluidas las **pruebas de equivalencia** contra el código original de AWELA y AWELO 4.0.0 |
+| `datos/windows/`, `datos/linux/` | Eventos de ejemplo **sintéticos** y sus generadores |
+| `demo/` | La demo de GitHub Pages: portada y un reporte por plataforma (`python demo/generar.py _site`) |
 
-## Uso (fase 0)
+## Uso
 
 Requisitos: Python 3.10 o superior. En Windows, además, `pywin32` (`pip install -r requirements.txt`).
 
+Un solo comando para los dos sistemas: `padrino` detecta si está en Windows o en Linux. Sin instalar
+nada, desde la carpeta del repo, es `python -m padrino` (`python3` en Linux); con `pip install .` queda
+el comando `padrino`.
+
 ```bash
-# Windows: Visor de eventos (para Security, terminal como administrador)
-python -m padrino.windows.cli salud --dias 30
-python -m padrino.windows.cli reporte --abrir
+# En cualquiera de los dos sistemas
+python -m padrino salud --dias 30
+python -m padrino reporte --abrir
 
-# Linux: journald y /var/log (para la seguridad completa, sudo o grupo adm)
-python3 -m padrino.linux.cli salud --dias 30
-sudo python3 -m padrino.linux.cli seguridad --dias 7
+# Seguridad: en Windows, terminal como administrador; en Linux, sudo o grupo adm
+sudo python3 -m padrino seguridad --dias 7
 
-# Demo en cualquier sistema, con datos sintéticos
-python -m padrino.windows.cli reporte --desde-archivo datos/windows/eventos_ejemplo.json
-python -m padrino.linux.cli reporte --desde-archivo datos/linux/eventos_ejemplo.json
+# Demo en cualquier sistema, con datos sintéticos (la plataforma sale del archivo)
+python -m padrino reporte --desde-archivo datos/windows/eventos_ejemplo.json
+python -m padrino reporte --desde-archivo datos/linux/eventos_ejemplo.json
+
+# Opciones propias de cada sistema
+python -m padrino --plataforma windows --help     # --log System, --id 41, --servidor...
+python -m padrino --plataforma linux --help       # --origen journald, --unidad ssh, --prioridad...
 ```
 
-En esta fase los reportes todavía muestran la identidad de AWELA y AWELO; la de PADRINO llega en la fase 1.
+Los comandos son los mismos en los dos sistemas (`eventos`, `salud`, `seguridad`, `reporte`); las
+opciones de lectura son propias de cada uno porque sus registros son distintos. El reporte tiene la
+identidad de PADRINO y marca la plataforma de cada hallazgo.
 
 ## Privacidad
 

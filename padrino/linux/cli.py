@@ -38,7 +38,7 @@ AVISO_SIN_PERMISOS = """\
 |  kernel, servicios).                                                 |
 |                                                                      |
 |  Para el análisis completo, elige una opción:                        |
-|    - Ejecutar con sudo:       sudo python3 -m padrino.linux.cli ...  |
+|    - Ejecutar con sudo:       sudo python3 -m padrino ...            |
 |    - Unirte al grupo adm:     sudo usermod -aG adm $USER             |
 |      (cierra la sesión y vuelve a entrar para que aplique)           |
 +----------------------------------------------------------------------+"""
@@ -50,8 +50,8 @@ def crear_parser():
     from padrino.linux.lectores.archivos import LOGS_DISPONIBLES
 
     parser = argparse.ArgumentParser(
-        prog="awelo",
-        description="AWELO — A Watchful Eye on Linux Operations: revisa los registros de Linux.",
+        prog="padrino",
+        description="PADRINO en Linux (tomado de AWELO 4.0.0): revisa journald y /var/log.",
         epilog="Para leer todo el journal: sudo, o el grupo adm / systemd-journal.",
     )
     parser.add_argument("comando", nargs="?", default="eventos", choices=("eventos", "salud", "seguridad", "reporte"),
@@ -198,7 +198,7 @@ def comando_eventos(args, eventos, con_prioridad, desde):
     filtro_nivel = f"{prioridad} o más grave" if con_prioridad else "todos los niveles"
     print(f"Eventos — {filtro_nivel} — {periodo}\n")
     if not encontrados:
-        print("  Sin eventos que cumplan los filtros. El welo no vio nada raro.")
+        print("  Sin eventos que cumplan los filtros. El padrino no vio nada raro.")
     for e in encontrados[:args.mostrar]:
         mostrar_evento(e)
     if len(encontrados) > args.mostrar:
@@ -278,7 +278,7 @@ def diagnosticar(args, titulo, eventos, reglas, extras=()):
 
     hallazgos = evaluar(eventos + list(extras(eventos) if callable(extras) else extras), reglas)
     if not hallazgos:
-        print("\nSin hallazgos en este periodo. El welo está tranquilo.")
+        print("\nSin hallazgos en este periodo. El padrino está tranquilo.")
         return
 
     for h in hallazgos:
@@ -340,7 +340,7 @@ def comando_reporte(args, eventos, con_prioridad, desde):
     from padrino.linux.reglas.seguridad import REGLAS_SEGURIDAD
     from padrino.linux.reporte import generar_html, guardar
 
-    print("AWELO · Generando reporte...")
+    print("PADRINO · Generando reporte...")
     eventos = filtrar(eventos, fuentes=args.fuente, texto=args.buscar)
     # Al leer el sistema, la autenticación se lee aparte (ver main) para que el ruido
     # de otros programas no la deje fuera del máximo de eventos
@@ -389,10 +389,9 @@ def main(argv=None):
             print(f"No se pudo leer {args.desde_archivo}: {e}")
             return 1
     elif not sys.platform.startswith("linux"):
-        print("AWELO lee los registros de Linux y este sistema no lo es.\n"
-              "  - En Windows usa AWELA: "
-              "https://github.com/professionalsarmientojose96-hub/Advanced_Windows_Event_Log_Analyzer\n"
-              "  - O analiza una exportación hecha en Linux: python -m padrino.linux.cli --desde-archivo ARCHIVO.json")
+        print("Estas son las opciones de Linux y este sistema no lo es.\n"
+              "  - Usa el comando padrino: detecta la plataforma solo.\n"
+              "  - O analiza una exportación hecha en Linux: padrino --desde-archivo ARCHIVO.json")
         return 1
     else:
         desde = fecha_desde_dias(args.dias)
@@ -407,7 +406,7 @@ def main(argv=None):
             print(f"No se pudieron leer los registros: {e}")
             return 1
 
-    print(f"AWELO · Origen: {origen}")
+    print(f"PADRINO · Origen: {origen}")
     args.origen_leido = origen
     comandos = {"eventos": comando_eventos, "salud": comando_salud,
                 "seguridad": comando_seguridad, "reporte": comando_reporte}

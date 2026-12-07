@@ -8,6 +8,8 @@ salidas/*
 # Los eventos de ejemplo son sintéticos y sí se suben
 !datos/windows/eventos_ejemplo.json
 !datos/linux/eventos_ejemplo.json
+# Referencias y casos de borde de las pruebas de equivalencia: sintéticos, sí se suben
+!tests/equivalencia/*.json
 
 # Secretos del agente y del servidor: nunca se suben
 .env

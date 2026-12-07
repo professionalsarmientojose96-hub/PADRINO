@@ -1,0 +1,486 @@
+{
+ "generado_con": "AWELA 4.0.0",
+ "ejemplo": {
+  "eventos": 2114,
+  "salud": [
+   {
+    "clave": "apagado_inesperado",
+    "titulo": "Apagado inesperado",
+    "explicacion": "El equipo se reinició sin apagarse correctamente: corte de luz, cuelgue total o botón de encendido presionado.",
+    "recomendacion": "Si no fue un corte de luz, revisa temperaturas, la fuente de poder y si coincide con un pantallazo azul.",
+    "gravedad": "alta",
+    "cantidad": 4,
+    "primero": "2026-11-05T20:40:01",
+    "ultimo": "2026-11-28T09:50:39",
+    "objetos": [],
+    "rafagas": []
+   },
+   {
+    "clave": "disco_sector",
+    "titulo": "Sector dañado en disco",
+    "explicacion": "El disco tiene sectores que no se pueden leer.",
+    "recomendacion": "Respalda tus archivos cuanto antes y revisa la salud del disco (CrystalDiskInfo o 'chkdsk /r').",
+    "gravedad": "alta",
+    "cantidad": 3,
+    "primero": "2026-11-23T17:43:07",
+    "ultimo": "2026-11-29T09:09:02",
+    "objetos": [
+     [
+      "\\Device\\Harddisk1\\DR1",
+      3
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "ntfs_danado",
+    "titulo": "Sistema de archivos dañado",
+    "explicacion": "NTFS encontró estructuras dañadas en un volumen.",
+    "recomendacion": "Ejecuta 'chkdsk <unidad>: /f' y respalda tus archivos.",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-30T11:59:31",
+    "ultimo": "2026-11-30T11:59:31",
+    "objetos": [],
+    "rafagas": []
+   },
+   {
+    "clave": "disco_controlador",
+    "titulo": "Error del controlador de disco",
+    "explicacion": "Falló la comunicación con el disco (cable, puerto o controlador).",
+    "recomendacion": "Revisa cables y puerto SATA/USB; si es externo, prueba otro puerto.",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-29T09:00:05",
+    "ultimo": "2026-11-29T09:00:05",
+    "objetos": [
+     [
+      "\\Device\\Harddisk1\\DR1",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "pantallazo_azul",
+    "titulo": "Pantallazo azul (BSOD)",
+    "explicacion": "Windows se detuvo por un error grave y se reinició.",
+    "recomendacion": "Anota el código de error, actualiza drivers (sobre todo video y chipset) y revisa la memoria con 'Diagnóstico de memoria de Windows'.",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-22T16:30:17",
+    "ultimo": "2026-11-22T16:30:17",
+    "objetos": [
+     [
+      "0x000000ef",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "hardware_whea",
+    "titulo": "Error de hardware (WHEA)",
+    "explicacion": "El procesador, la memoria o un bus (PCIe) reportó un error de hardware.",
+    "recomendacion": "Quita overclocks, actualiza la BIOS y prueba la memoria RAM.",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-18T17:25:01",
+    "ultimo": "2026-11-18T17:25:01",
+    "objetos": [],
+    "rafagas": []
+   },
+   {
+    "clave": "app_error",
+    "titulo": "Aplicación cerrada por error",
+    "explicacion": "Un programa se cerró de golpe por un error.",
+    "recomendacion": "Actualiza el programa; si es siempre el mismo módulo, reinstálalo.",
+    "gravedad": "media",
+    "cantidad": 10,
+    "primero": "2026-11-01T12:09:00",
+    "ultimo": "2026-11-30T16:29:56",
+    "objetos": [
+     [
+      "editor_fotos.exe",
+      6
+     ],
+     [
+      "juego.exe",
+      1
+     ],
+     [
+      "navegador.exe",
+      3
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "servicio_caido",
+    "titulo": "Servicio detenido inesperadamente",
+    "explicacion": "Un servicio de Windows o de un programa se cerró por error.",
+    "recomendacion": "Si es siempre el mismo, actualiza o reinstala el programa al que pertenece.",
+    "gravedad": "media",
+    "cantidad": 7,
+    "primero": "2026-11-02T19:34:44",
+    "ultimo": "2026-11-28T17:31:31",
+    "objetos": [
+     [
+      "Servicio de sincronización",
+      2
+     ],
+     [
+      "Servicio de telemetría del fabricante",
+      5
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "driver_video",
+    "titulo": "El driver de video se reinició",
+    "explicacion": "La tarjeta de video dejó de responder y Windows reinició su driver (pantalla negra o parpadeo unos segundos).",
+    "recomendacion": "Actualiza o reinstala el driver de video y revisa la temperatura de la GPU.",
+    "gravedad": "media",
+    "cantidad": 6,
+    "primero": "2026-11-04T11:51:00",
+    "ultimo": "2026-11-22T13:14:15",
+    "objetos": [],
+    "rafagas": []
+   },
+   {
+    "clave": "disco_reintento",
+    "titulo": "Reintentos de lectura/escritura en disco",
+    "explicacion": "El disco tardó en responder y Windows tuvo que reintentar.",
+    "recomendacion": "Si es frecuente, el disco o su cable pueden estar fallando.",
+    "gravedad": "media",
+    "cantidad": 5,
+    "primero": "2026-11-06T10:22:58",
+    "ultimo": "2026-11-28T23:21:09",
+    "objetos": [
+     [
+      "\\Device\\Harddisk1\\DR1",
+      5
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "cierre_inesperado",
+    "titulo": "El apagado anterior fue inesperado",
+    "explicacion": "Al encender, Windows detectó que la vez anterior no se apagó bien.",
+    "recomendacion": "Suele acompañar a los apagados inesperados (Kernel-Power 41).",
+    "gravedad": "media",
+    "cantidad": 4,
+    "primero": "2026-11-05T20:41:01",
+    "ultimo": "2026-11-28T09:51:39",
+    "objetos": [],
+    "rafagas": []
+   },
+   {
+    "clave": "disco_paginacion",
+    "titulo": "Error de disco durante paginación",
+    "explicacion": "Hubo un error al leer o escribir memoria virtual en el disco.",
+    "recomendacion": "Si se repite, revisa la salud del disco; si es USB, puede ser una desconexión.",
+    "gravedad": "media",
+    "cantidad": 1,
+    "primero": "2026-11-24T13:01:22",
+    "ultimo": "2026-11-24T13:01:22",
+    "objetos": [
+     [
+      "\\Device\\Harddisk1\\DR1",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "servicio_no_inicia",
+    "titulo": "Servicio que no pudo iniciar",
+    "explicacion": "Un servicio no arrancó o tardó demasiado en hacerlo.",
+    "recomendacion": "Si es de un programa que ya no usas, desinstálalo o desactiva el servicio.",
+    "gravedad": "baja",
+    "cantidad": 14,
+    "primero": "2026-11-02T08:58:57",
+    "ultimo": "2026-11-30T08:56:07",
+    "objetos": [
+     [
+      "Actualizador de la app de ejemplo",
+      14
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "app_colgada",
+    "titulo": "Aplicación que dejó de responder",
+    "explicacion": "Un programa se congeló y se cerró.",
+    "recomendacion": "Si se repite, actualiza el programa o revisa si el equipo se queda sin memoria.",
+    "gravedad": "baja",
+    "cantidad": 4,
+    "primero": "2026-11-01T15:18:06",
+    "ultimo": "2026-11-16T15:03:01",
+    "objetos": [
+     [
+      "navegador.exe",
+      4
+     ]
+    ],
+    "rafagas": []
+   }
+  ],
+  "seguridad": [
+   {
+    "clave": "inicio_fallido",
+    "titulo": "Inicios de sesión fallidos",
+    "explicacion": "Alguien escribió mal la contraseña. Unos pocos son normales; muchos en pocos minutos pueden ser un intento de adivinarla (fuerza bruta).",
+    "recomendacion": "Si hay ráfagas que no reconoces, usa contraseñas largas, activa el bloqueo de cuenta y desactiva el Escritorio remoto si no lo usas.",
+    "gravedad": "alta",
+    "cantidad": 24,
+    "primero": "2026-11-04T09:47:21",
+    "ultimo": "2026-11-29T12:13:06",
+    "objetos": [
+     [
+      "admin desde 203.0.113.45",
+      2
+     ],
+     [
+      "administrador desde 203.0.113.45",
+      7
+     ],
+     [
+      "ana (local)",
+      6
+     ],
+     [
+      "ana desde 203.0.113.45",
+      7
+     ],
+     [
+      "soporte desde 203.0.113.45",
+      2
+     ]
+    ],
+    "rafagas": [
+     [
+      "",
+      "2026-11-26T03:12:50",
+      "2026-11-26T03:19:55",
+      18
+     ]
+    ]
+   },
+   {
+    "clave": "log_borrado",
+    "titulo": "Se borró un registro de eventos",
+    "explicacion": "Alguien vació el log de seguridad (1102) o el del sistema (104). Es una forma común de ocultar actividad.",
+    "recomendacion": "Si no lo hiciste tú, revisa qué cuentas tienen permisos de administrador y cambia sus contraseñas.",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-27T11:25:24",
+    "ultimo": "2026-11-27T11:25:24",
+    "objetos": [],
+    "rafagas": []
+   },
+   {
+    "clave": "admin_agregado",
+    "titulo": "Usuario agregado al grupo Administradores",
+    "explicacion": "Una cuenta obtuvo permisos de administrador en el equipo.",
+    "recomendacion": "Confirma que fue intencional; si no, quítala del grupo (lusrmgr.msc o 'net localgroup Administradores').",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-27T11:12:24",
+    "ultimo": "2026-11-27T11:12:24",
+    "objetos": [
+     [
+      "S-1-5-21-1000-2000-3000-1005",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "usuario_creado",
+    "titulo": "Se creó una cuenta de usuario",
+    "explicacion": "Se agregó una cuenta local nueva al equipo.",
+    "recomendacion": "Si nadie la creó a propósito, desactívala y revisa el equipo.",
+    "gravedad": "alta",
+    "cantidad": 1,
+    "primero": "2026-11-27T11:10:24",
+    "ultimo": "2026-11-27T11:10:24",
+    "objetos": [
+     [
+      "soporte2",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "inicio_remoto",
+    "titulo": "Inicio de sesión por Escritorio remoto",
+    "explicacion": "Alguien entró al equipo por Escritorio remoto (RDP).",
+    "recomendacion": "Si no reconoces la cuenta o la IP, cambia la contraseña y desactiva el Escritorio remoto.",
+    "gravedad": "media",
+    "cantidad": 2,
+    "primero": "2026-11-27T10:27:50",
+    "ultimo": "2026-11-29T15:18:49",
+    "objetos": [
+     [
+      "soporte desde 198.51.100.23",
+      2
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "servicio_instalado",
+    "titulo": "Se instaló un servicio nuevo",
+    "explicacion": "Se registró un servicio que arranca con Windows. Es normal al instalar programas o drivers, pero también es una técnica de malware para quedarse en el equipo.",
+    "recomendacion": "Verifica que reconoces cada servicio; si no, busca su nombre y revisa el equipo con tu antivirus.",
+    "gravedad": "media",
+    "cantidad": 2,
+    "primero": "2026-11-10T13:00:02",
+    "ultimo": "2026-11-27T11:16:24",
+    "objetos": [
+     [
+      "Servicio de actualización del navegador",
+      1
+     ],
+     [
+      "WinSvcHelper",
+      1
+     ]
+    ],
+    "rafagas": []
+   },
+   {
+    "clave": "cuenta_bloqueada",
+    "titulo": "Cuenta bloqueada",
+    "explicacion": "Windows bloqueó una cuenta por demasiados intentos fallidos.",
+    "recomendacion": "Revisa los inicios de sesión fallidos de esa cuenta.",
+    "gravedad": "media",
+    "cantidad": 1,
+    "primero": "2026-11-26T03:20:50",
+    "ultimo": "2026-11-26T03:20:50",
+    "objetos": [
+     [
+      "ana",
+      1
+     ]
+    ],
+    "rafagas": []
+   }
+  ],
+  "anonimizacion_sha256": "ea3760437a1b45b7ac788f6643e8fbb03ef1f69ef8debda511370eaa0e79346f"
+ },
+ "casos_limite": {
+  "eventos": 19,
+  "salud": [],
+  "seguridad": [
+   {
+    "clave": "inicio_fallido",
+    "titulo": "Inicios de sesión fallidos",
+    "explicacion": "Alguien escribió mal la contraseña. Unos pocos son normales; muchos en pocos minutos pueden ser un intento de adivinarla (fuerza bruta).",
+    "recomendacion": "Si hay ráfagas que no reconoces, usa contraseñas largas, activa el bloqueo de cuenta y desactiva el Escritorio remoto si no lo usas.",
+    "gravedad": "alta",
+    "cantidad": 19,
+    "primero": "2026-11-02T03:00:00",
+    "ultimo": "2026-11-05T03:11:00",
+    "objetos": [
+     [
+      "pruebaa0 desde 203.0.113.10",
+      1
+     ],
+     [
+      "pruebaa1 desde 203.0.113.10",
+      1
+     ],
+     [
+      "pruebaa2 desde 203.0.113.10",
+      1
+     ],
+     [
+      "pruebaa3 desde 203.0.113.10",
+      1
+     ],
+     [
+      "pruebaa4 desde 203.0.113.10",
+      1
+     ],
+     [
+      "pruebab0 desde 203.0.113.20",
+      1
+     ],
+     [
+      "pruebab1 desde 203.0.113.20",
+      1
+     ],
+     [
+      "pruebab2 desde 203.0.113.20",
+      1
+     ],
+     [
+      "pruebab3 desde 203.0.113.20",
+      1
+     ],
+     [
+      "pruebac0 desde 198.51.100.30",
+      1
+     ],
+     [
+      "pruebac1 desde 198.51.100.30",
+      1
+     ],
+     [
+      "pruebac2 desde 198.51.100.30",
+      1
+     ],
+     [
+      "pruebac3 desde 198.51.100.30",
+      1
+     ],
+     [
+      "pruebac4 desde 198.51.100.30",
+      1
+     ],
+     [
+      "pruebad0 desde 198.51.100.40",
+      1
+     ],
+     [
+      "pruebad1 desde 198.51.100.40",
+      1
+     ],
+     [
+      "pruebad2 desde 198.51.100.40",
+      1
+     ],
+     [
+      "pruebad3 desde 198.51.100.40",
+      1
+     ],
+     [
+      "pruebad4 desde 198.51.100.40",
+      1
+     ]
+    ],
+    "rafagas": [
+     [
+      "",
+      "2026-11-02T03:00:00",
+      "2026-11-02T03:09:00",
+      5
+     ],
+     [
+      "",
+      "2026-11-04T03:00:00",
+      "2026-11-04T03:10:00",
+      5
+     ]
+    ]
+   }
+  ],
+  "anonimizacion_sha256": "063c0fc18e22f28b36e7dad9afc39e1eb5a09f28322ce447f5f3105f21b44909"
+ }
+}

@@ -1,0 +1,287 @@
+[
+ {
+  "fecha": "2026-11-02T03:11:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebad4 from 198.51.100.40 port 40004 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1004",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:10:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebac4 from 198.51.100.30 port 40004 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1004",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:09:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebaa4 from 203.0.113.10 port 40004 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1004",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:09:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebad3 from 198.51.100.40 port 40003 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1003",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:08:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebac3 from 198.51.100.30 port 40003 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1003",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:06:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebaa3 from 203.0.113.10 port 40003 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1003",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:06:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebad2 from 198.51.100.40 port 40002 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1002",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:05:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebac2 from 198.51.100.30 port 40002 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1002",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:04:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebaa2 from 203.0.113.10 port 40002 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1002",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:03:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebab3 from 203.0.113.20 port 40003 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1003",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:03:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebad1 from 198.51.100.40 port 40001 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1001",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:02:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebaa1 from 203.0.113.10 port 40001 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1001",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:02:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebab2 from 203.0.113.20 port 40002 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1002",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:02:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebac1 from 198.51.100.30 port 40001 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1001",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:01:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebab1 from 203.0.113.20 port 40001 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1001",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:00:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebaa0 from 203.0.113.10 port 40000 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1000",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:00:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebab0 from 203.0.113.20 port 40000 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1000",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:00:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebac0 from 198.51.100.30 port 40000 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1000",
+   "prioridad": 6
+  }
+ },
+ {
+  "fecha": "2026-11-02T03:00:00",
+  "plataforma": "linux",
+  "log": "journal",
+  "nivel": "info",
+  "fuente": "sshd",
+  "event_id": 0,
+  "equipo": "servidor-demo",
+  "mensaje": "Failed password for invalid user pruebad0 from 198.51.100.40 port 40000 ssh2",
+  "campos": {
+   "unidad": "ssh.service",
+   "pid": "1000",
+   "prioridad": 6
+  }
+ }
+]

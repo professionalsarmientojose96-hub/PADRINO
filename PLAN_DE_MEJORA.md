@@ -168,7 +168,11 @@ posible un reporte combinado:
 | `usuario_creado`, `admin_agregado` | ✅ | ✅ |
 | `inicio_fallido`, `inicio_remoto` | ✅ (RDP) | ✅ (SSH) |
 | `servicio_instalado` | ✅ | ✅ |
-| `ntfs_danado` → se unifica como **`fs_danado`** | ✅ | ✅ |
+| `fs_danado` (en Windows se llamaba `ntfs_danado`) | ✅ | ✅ |
+
+El catálogo completo, con títulos comunes y gravedad por plataforma, está en
+`padrino/nucleo/catalogo.py` (tarea 1.3). La única gravedad que cambia es `inicio_fallido`: baja en
+Windows y media en Linux (la nota del catálogo explica por qué).
 
 Solo Windows: `pantallazo_azul`, `hardware_whea`, `driver_video`, `cuenta_bloqueada`, `app_colgada`…
 Solo Linux: `kernel_panic`, `memoria_agotada`, `sudo_fallido`, `cron_modificado`, `firewall_modificado`…
@@ -200,8 +204,10 @@ puede hacer `import padrino`.
 - CI escrita: Ubuntu 3.10/3.14, Windows, Debian y Fedora, lectura real e instalación con pip.
 - Pro: carpeta `PADRINO-Pro/` con `padrino_pro.verificar_core()`, 4 tests que pasan contra el Core
   local, `requirements.txt` que instala Core por el tag `v0.0.1`, CI y aviso de licencia provisional.
-- Falta: crear los dos repos en GitHub, subirlos, el tag `v0.0.1` de Core y ver la CI en verde. En WSL
-  no hay `pytest` instalado, así que los tests en Linux se confirman en la CI.
+- En WSL no hay `pytest` instalado, así que los tests en Linux se confirman en la CI.
+
+**✅ Fase 0 completada (2026-12-06):** los dos repos están en GitHub (Core público, Pro privado), Core
+tiene el tag `v0.0.1` y la CI está en verde en los dos; la de Pro instala Core desde ese tag.
 
 **Anotado para la fase 1:** los reportes y la ayuda todavía dicen AWELA/AWELO (y `WELA · Salud` en
 Windows); los eventos sintéticos de AWELO usan la fuente `"awelo"`; los scripts de tarea programada
@@ -218,7 +224,7 @@ Toda esta fase es **Core**.
 
 | # | Tarea | Repo | Commit sugerido |
 |---|---|---|---|
-| 1.1 | `nucleo/evento.py`: formato único (`fecha, plataforma, equipo, log, nivel, fuente, event_id, mensaje, datos`) y conversión desde los de AWELA y AWELO | Core | `[JSC:ADD] Formato único de evento` |
+| 1.1 | `nucleo/evento.py`: formato único (`fecha, plataforma, equipo, log, nivel, fuente, event_id, mensaje, datos, campos`) y conversión desde los de AWELA y AWELO. `campos` se agregó porque las reglas de AWELO usan el arranque y la unidad del journal | Core | `[JSC:ADD] Formato único de evento` |
 | 1.2 | `nucleo/reglas.py`: unir los dos motores partiendo del de AWELO, que ya extiende el de AWELA (patrones, umbrales, ráfagas por grupo); comprobar que las reglas de AWELA siguen funcionando igual | Core | `[JSC:ADD] Motor de reglas común` |
 | 1.3 | `nucleo/catalogo.py`: claves únicas, títulos y gravedades; `ntfs_danado` → `fs_danado` | Core | `[JSC:ADD] Catálogo único de hallazgos` |
 | 1.4 | `nucleo/anonimizar.py`: patrones de Windows (`C:\Users\…`, SIDs, dominios) + Linux (`/home/…`, `usuario@equipo`, IPv6, MAC) | Core | `[JSC:ADD] Anonimización común para Windows y Linux` |
@@ -229,6 +235,41 @@ Toda esta fase es **Core**.
 
 **Listo cuando:** `padrino reporte` funciona en tu Windows y en Ubuntu (WSL) con el mismo código, y las
 pruebas de equivalencia pasan.
+
+**Avance (2026-12-06):** tareas 1.1 a 1.7 en la rama `padrino-0.1`; 1.8 hecha en local.
+312 tests pasan en Windows.
+
+- 1.1 a 1.4: `padrino/nucleo/` con `evento.py`, `reglas.py`, `catalogo.py` y `anonimizar.py`. Los
+  hallazgos y la anonimización de los eventos de ejemplo salen **idénticos** a los de AWELA y AWELO
+  (comparados campo por campo antes y después); solo cambia `ntfs_danado` → `fs_danado`.
+- Al juntar plataformas aparecieron dos problemas y se corrigieron: hallazgos con la misma clave se
+  mezclaban (RDP y SSH en un solo `inicio_fallido`) y una regla de Linux sin fuente (`disco_lleno`) se
+  disparaba con mensajes de Windows. Ahora se agrupa por clave y plataforma, y cada regla tiene la suya.
+- La copia anonimizada ya no lleva `datos` (campos crudos de Windows): antes viajaban sin anonimizar,
+  aunque la exportación no los sacaba.
+- 1.5: `padrino/nucleo/reporte/` con identidad de PADRINO (🎩, acento fucsia) y la plataforma en cada
+  hallazgo; se borraron las plantillas duplicadas de `windows/` y `linux/`.
+- 1.6: `padrino/main.py` (y `python -m padrino`, y el comando `padrino` con `pip install .`) detecta la
+  plataforma: `--plataforma`, si no la del archivo de `--desde-archivo`, si no el sistema. **No se
+  unieron los dos parsers:** los comandos son los mismos, pero las opciones de lectura son propias de
+  cada sistema (`--log System` / `--origen journald`), así que delega en el CLI de cada uno.
+- Probado de verdad: `python -m padrino salud` en tu Windows (Visor de eventos) y en Ubuntu 24.04 (WSL,
+  journald, 18 mil eventos); desde WSL, el reporte de la demo de Windows detectó la plataforma sola.
+- 1.7: `tests/equivalencia/`. Las referencias se generaron con el código **original** de los tags
+  `v4.0.0` de AWELA y `4.0.0` de AWELO (`generar_referencia.py`), así la CI compara contra las LTS sin
+  sus repos. Se compara cada hallazgo campo por campo (gravedad, cantidad, fechas, objetos, ráfagas,
+  textos) y la anonimización de cada evento. El único cambio permitido está declarado:
+  `ntfs_danado` → `fs_danado`.
+- Los ejemplos solo tenían ráfagas grandes (12, 18 y 40 intentos): un cambio de umbral de 5 a 6 no se
+  notaba. Se agregaron **casos de borde sintéticos** (5 en 9 min, 4, 5 en exactamente 10 min, 5 en
+  11 min). Comprobado metiendo errores a propósito: umbral 5→6, ventana 10→9, `>` por `>=` en el
+  motor, una recomendación cambiada y `root` anonimizado; todos hacen fallar la prueba.
+- 1.8: `demo/generar.py` arma `_site/` con una portada y el reporte de cada plataforma, generados con
+  el mismo comando `padrino reporte` y los eventos sintéticos. Las cifras de cada tarjeta (eventos,
+  hallazgos, graves) salen del motor de reglas y una prueba comprueba que coinciden con el reporte al que
+  llevan; otra, que ninguna página trae rutas del equipo que la genera. La CI la publica solo desde `main`.
+- Falta para cerrar la fase: activar Pages (Settings → Pages → *GitHub Actions*), unir `padrino-0.1` a
+  `main` con un PR y etiquetar `v0.1.0`.
 
 ---
 

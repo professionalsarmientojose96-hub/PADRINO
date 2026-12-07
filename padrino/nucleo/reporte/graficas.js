@@ -1,4 +1,4 @@
-// AWELA — gráficas del reporte con Chart.js (cargado desde CDN).
+// PADRINO — gráficas del reporte con Chart.js (cargado desde CDN).
 // Sin internet, el reporte se ve completo salvo estas dos gráficas.
 (function () {
   "use strict";
@@ -18,16 +18,15 @@
   Chart.defaults.animation = false;          // así también se imprime bien
   Chart.defaults.maintainAspectRatio = false;
 
-  // Eventos por día, apilados por nivel
+  // Eventos por día, apilados por nivel. Las series (y sus nombres) vienen de Python:
+  // solo los niveles de las plataformas del reporte (Linux no tiene fallos de auditoría).
   new Chart(document.getElementById("grafica-dias"), {
     type: "bar",
     data: {
       labels: datos.dias,
-      datasets: [
-        { label: "Errores", data: datos.series.error, backgroundColor: color("--alta") },
-        { label: "Advertencias", data: datos.series.advertencia, backgroundColor: color("--media") },
-        { label: "Fallos de auditoría", data: datos.series.auditoria_fallo, backgroundColor: color("--azul") }
-      ]
+      datasets: datos.series.map(function (s) {
+        return { label: s.nombre, data: s.datos, backgroundColor: color(s.color) };
+      })
     },
     options: {
       scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } },
@@ -49,14 +48,27 @@
     },
     options: {
       indexAxis: "y",
-      scales: { x: { beginAtZero: true }, y: { grid: { display: false }, ticks: { autoSkip: false } } },
+      scales: {
+        x: { beginAtZero: true },
+        y: {
+          grid: { display: false },
+          ticks: {
+            autoSkip: false,
+            // Títulos largos se recortan; el completo sale en el tooltip
+            callback: function (valor) {
+              var t = this.getLabelForValue(valor);
+              return t.length > 26 ? t.slice(0, 25) + "…" : t;
+            }
+          }
+        }
+      },
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
             afterLabel: function (ctx) {
               var h = datos.hallazgos[ctx.dataIndex];
-              return h.grupo + " · gravedad " + h.gravedad;
+              return h.grupo + " · " + h.plataforma + " · gravedad " + h.gravedad;
             }
           }
         }

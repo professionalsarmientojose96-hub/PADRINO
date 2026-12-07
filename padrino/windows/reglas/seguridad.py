@@ -10,6 +10,8 @@ Windows. Referencia de posiciones: documentación de Microsoft de cada evento
 Uso responsable: revisa solo equipos propios o que administres con permiso.
 """
 
+from padrino.nucleo.catalogo import reglas_de
+
 from . import Regla, dato
 
 _SECURITY = frozenset({"Security"})
@@ -131,3 +133,6 @@ REGLAS_SEGURIDAD = (
         obtener_objeto=lambda e: dato(e, 0) if e["event_id"] == 7045 else dato(e, 4),
     ),
 )
+
+# Solo para eventos de windows; comprueba claves y gravedades contra padrino.nucleo.catalogo
+REGLAS_SEGURIDAD = reglas_de("windows", "seguridad", REGLAS_SEGURIDAD)

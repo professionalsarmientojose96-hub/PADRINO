@@ -150,4 +150,4 @@ def test_comando_salud_sin_hallazgos(tmp_path, capsys):
     ruta = tmp_path / "vacio.json"
     ruta.write_text("[]", encoding="utf-8")
     main.main(["salud", "--desde-archivo", str(ruta)])
-    assert "El welo está tranquilo" in capsys.readouterr().out
+    assert "El padrino está tranquilo" in capsys.readouterr().out

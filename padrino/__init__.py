@@ -2,10 +2,11 @@
 
 Parte abierta (licencia MIT) de PADRINO: lo que corre en cada equipo.
 
-- `padrino.windows`: copiado de AWELA 4.0.0 (Windows).
-- `padrino.linux`: copiado de AWELO 4.0.0 (Linux).
-
-En la fase 1 los dos se unen en un núcleo común.
+- `padrino.nucleo`: lo común a las dos plataformas: formato de evento, motor de reglas,
+  catálogo de hallazgos, anonimización y reporte.
+- `padrino.windows`: lector y reglas de Windows (de AWELA 4.0.0).
+- `padrino.linux`: lectores y reglas de Linux (de AWELO 4.0.0).
+- `padrino.main`: el comando `padrino`, que detecta la plataforma.
 """
 
-__version__ = "0.0.1"
+__version__ = "0.1.0"
