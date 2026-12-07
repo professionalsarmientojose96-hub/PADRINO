@@ -236,7 +236,8 @@ Toda esta fase es **Core**.
 **Listo cuando:** `padrino reporte` funciona en tu Windows y en Ubuntu (WSL) con el mismo código, y las
 pruebas de equivalencia pasan.
 
-**Avance (2026-12-06, local, sin subir):** tareas 1.1 a 1.6 hechas, 278 tests pasan en Windows.
+**Avance (2026-12-06):** tareas 1.1 a 1.7 en la rama `padrino-0.1`; 1.8 hecha en local.
+312 tests pasan en Windows.
 
 - 1.1 a 1.4: `padrino/nucleo/` con `evento.py`, `reglas.py`, `catalogo.py` y `anonimizar.py`. Los
   hallazgos y la anonimización de los eventos de ejemplo salen **idénticos** a los de AWELA y AWELO
@@ -254,7 +255,21 @@ pruebas de equivalencia pasan.
   cada sistema (`--log System` / `--origen journald`), así que delega en el CLI de cada uno.
 - Probado de verdad: `python -m padrino salud` en tu Windows (Visor de eventos) y en Ubuntu 24.04 (WSL,
   journald, 18 mil eventos); desde WSL, el reporte de la demo de Windows detectó la plataforma sola.
-- Falta: 1.7 (pruebas de equivalencia formales con las LTS) y 1.8 (demo en Pages).
+- 1.7: `tests/equivalencia/`. Las referencias se generaron con el código **original** de los tags
+  `v4.0.0` de AWELA y `4.0.0` de AWELO (`generar_referencia.py`), así la CI compara contra las LTS sin
+  sus repos. Se compara cada hallazgo campo por campo (gravedad, cantidad, fechas, objetos, ráfagas,
+  textos) y la anonimización de cada evento. El único cambio permitido está declarado:
+  `ntfs_danado` → `fs_danado`.
+- Los ejemplos solo tenían ráfagas grandes (12, 18 y 40 intentos): un cambio de umbral de 5 a 6 no se
+  notaba. Se agregaron **casos de borde sintéticos** (5 en 9 min, 4, 5 en exactamente 10 min, 5 en
+  11 min). Comprobado metiendo errores a propósito: umbral 5→6, ventana 10→9, `>` por `>=` en el
+  motor, una recomendación cambiada y `root` anonimizado; todos hacen fallar la prueba.
+- 1.8: `demo/generar.py` arma `_site/` con una portada y el reporte de cada plataforma, generados con
+  el mismo comando `padrino reporte` y los eventos sintéticos. Las cifras de cada tarjeta (eventos,
+  hallazgos, graves) salen del motor de reglas y una prueba comprueba que coinciden con el reporte al que
+  llevan; otra, que ninguna página trae rutas del equipo que la genera. La CI la publica solo desde `main`.
+- Falta para cerrar la fase: activar Pages (Settings → Pages → *GitHub Actions*), unir `padrino-0.1` a
+  `main` con un PR y etiquetar `v0.1.0`.
 
 ---
 

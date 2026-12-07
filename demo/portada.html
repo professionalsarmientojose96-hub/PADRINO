@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="PADRINO {{VERSION}}">
+<title>PADRINO · Demo de un equipo</title>
+<style>
+{{CSS}}
+/* ---------- Portada de la demo ---------- */
+.demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.demo {
+  background: var(--tarjeta); border: 1px solid var(--borde); border-top: 4px solid var(--color-p);
+  border-radius: 12px; padding: 1.1rem 1.25rem; box-shadow: var(--sombra);
+  display: flex; flex-direction: column; gap: .5rem;
+}
+.demo.windows { --color-p: var(--windows); } .demo.linux { --color-p: var(--linux); }
+.demo h3 { margin: 0; font-size: 1.25rem; }
+.demo .plataforma { color: var(--color-p); align-self: flex-start; }
+.demo .padrino { margin: 0; font-style: italic; color: var(--tenue); }
+.demo .cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: .3rem 0; }
+.demo .cifras div { background: var(--fondo); border-radius: 8px; padding: .4rem .6rem; }
+.demo .cifras b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.demo .cifras span { font-size: .75rem; color: var(--tenue); text-transform: uppercase; letter-spacing: .05em; }
+.demo .cifras .alta b { color: var(--alta); }
+.demo a.ver {
+  margin-top: auto; align-self: flex-start; text-decoration: none; font-weight: 700;
+  color: #fff; background: var(--color-p); padding: .45rem 1rem; border-radius: 8px;
+}
+.demo a.ver:hover, .demo a.ver:focus-visible { filter: brightness(1.12); }
+@media (prefers-color-scheme: dark) { .demo a.ver { color: #0b1220; } }
+pre { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; padding: .8rem 1rem; overflow-x: auto; font-size: .88rem; }
+footer { margin: 3rem 0 2rem; color: var(--tenue); font-size: .88rem; }
+a { color: var(--acento); }
+</style>
+</head>
+<body>
+
+<header class="banner">
+  <div class="contenedor">
+    <div class="marca">
+      <span class="buho" aria-hidden="true">🎩</span>
+      <div>
+        <h1>PADRINO <small>Platform Audit, Detection &amp; Response for Infrastructure, Nodes &amp; Operations</small></h1>
+        <p>Demo de un equipo · Windows y Linux con el mismo comando</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="contenedor">
+
+<section>
+  <p class="aviso">Datos <strong>sintéticos</strong>: los equipos, usuarios e IPs son inventados (IPs de
+  documentación). Por eso estos reportes se muestran sin anonimizar; con datos reales, PADRINO anonimiza
+  por defecto.</p>
+</section>
+
+<section>
+  <h2>Reportes de ejemplo</h2>
+  <div class="demos">
+{{TARJETAS}}
+  </div>
+</section>
+
+<section>
+  <h2>Genera el tuyo</h2>
+  <p>Un solo comando para los dos sistemas: <code>padrino</code> detecta si está en Windows o en Linux.</p>
+<pre><code>python -m padrino reporte --abrir                   # este equipo, últimos 30 días
+python -m padrino reporte --desde-archivo datos/linux/eventos_ejemplo.json</code></pre>
+  <p class="nota">Seguridad: en Windows, terminal como administrador; en Linux, <code>sudo</code> o el grupo
+  <code>adm</code>. Úsalo solo en equipos propios o que administres con permiso.</p>
+</section>
+
+<footer>
+  PADRINO {{VERSION}} · núcleo MIT · une AWELA (Windows) y AWELO (Linux) 4.0 LTS ·
+  <a href="https://github.com/professionalsarmientojose96-hub/PADRINO">código en GitHub</a>
+</footer>
+
+</main>
+</body>
+</html>

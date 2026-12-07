@@ -2,9 +2,12 @@
 
 [![CI](https://github.com/professionalsarmientojose96-hub/PADRINO/actions/workflows/ci.yml/badge.svg)](https://github.com/professionalsarmientojose96-hub/PADRINO/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-0f766e)](LICENSE)
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.0.1%20(fase%200)-6d28d9)](PLAN_DE_MEJORA.md)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.0.1%20(fase%201)-6d28d9)](PLAN_DE_MEJORA.md)
 
 *El padrino de la familia: cuida a todos tus equipos, Windows y Linux.*
+
+**[Ver la demo](https://professionalsarmientojose96-hub.github.io/PADRINO/)**: el reporte de un equipo
+Windows y de un servidor Linux, con datos sintéticos.
 
 **PADRINO Core** es la parte abierta de PADRINO: lo que corre en **cada equipo**. Lee los registros de
 Windows y de Linux, detecta problemas de salud y actividad sospechosa, y los explica en español con un
@@ -14,7 +17,7 @@ reporte claro. Es la evolución de dos herramientas que ya existen:
 |---|---|---|
 | [AWELA](https://github.com/professionalsarmientojose96-hub/Advanced_Windows_Event_Log_Analyzer) — *Advanced Windows Event Log Analyzer* | Windows | 4.0 LTS |
 | [AWELO](https://github.com/professionalsarmientojose96-hub/AWELO) — *A Watchful Eye on Linux Operations* | Linux | 4.0 LTS |
-| **PADRINO Core** | Windows + Linux | En desarrollo (fase 0) |
+| **PADRINO Core** | Windows + Linux | En desarrollo (fase 1) |
 
 ## Open core
 
@@ -46,8 +49,9 @@ Ver [PLAN_DE_MEJORA.md](PLAN_DE_MEJORA.md).
 | `padrino/windows/` | Lector y reglas de AWELA 4.0.0 (`winlogs/` y `main.py` → `cli.py`) |
 | `padrino/linux/` | Lectores, arranques, registros y reglas de AWELO 4.0.0 (`awelo/` y `main.py` → `cli.py`) |
 | `padrino/main.py` | El comando `padrino`: detecta la plataforma y usa el CLI que corresponde |
-| `tests/` | 278 tests |
+| `tests/` | 312 tests, incluidas las **pruebas de equivalencia** contra el código original de AWELA y AWELO 4.0.0 |
 | `datos/windows/`, `datos/linux/` | Eventos de ejemplo **sintéticos** y sus generadores |
+| `demo/` | La demo de GitHub Pages: portada y un reporte por plataforma (`python demo/generar.py _site`) |
 
 ## Uso
 

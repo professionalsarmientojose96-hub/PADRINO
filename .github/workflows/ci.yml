@@ -3,6 +3,7 @@
 # - Lectura real: el Visor de eventos del servidor Windows y el journal del servidor Ubuntu de GitHub.
 # - Contenedores Debian y Fedora: leen /var/log/auth.log y /var/log/secure con líneas SINTÉTICAS.
 # - Paquete: se instala con pip y se comprueba que trae la plantilla del reporte (así lo usa PADRINO Pro).
+# - En main: publica en GitHub Pages la demo de un equipo, generada SOLO con datos sintéticos.
 name: CI
 
 on:
@@ -94,3 +95,31 @@ jobs:
           done
           python3 -m padrino seguridad --origen archivos --log auth --dias 1 | tee salida.txt
           grep -q "6 intentos desde 203.0.113.7" salida.txt
+
+  publicar:
+    name: Publicar demo de un equipo
+    needs: [linux, windows, distros]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacion.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Generar la demo con datos sintéticos
+        # Portada + reporte de Windows + reporte de Linux. Sin anonimizar porque los datos son inventados.
+        run: python demo/generar.py _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: publicacion
+        uses: actions/deploy-pages@v5
