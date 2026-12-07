@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/professionalsarmientojose96-hub/PADRINO/actions/workflows/ci.yml/badge.svg)](https://github.com/professionalsarmientojose96-hub/PADRINO/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-0f766e)](LICENSE)
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.1.0-6d28d9)](PLAN_DE_MEJORA.md)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.2.0-6d28d9)](PLAN_DE_MEJORA.md)
 
 *El padrino de la familia: cuida a todos tus equipos, Windows y Linux.*
 
@@ -18,7 +18,7 @@ reporte claro. Es la evolución de dos herramientas que ya existen:
 |---|---|---|
 | [AWELA](https://github.com/professionalsarmientojose96-hub/Advanced_Windows_Event_Log_Analyzer) — *Advanced Windows Event Log Analyzer* | Windows | 4.0 LTS |
 | [AWELO](https://github.com/professionalsarmientojose96-hub/AWELO) — *A Watchful Eye on Linux Operations* | Linux | 4.0 LTS |
-| **PADRINO Core** | Windows + Linux | En desarrollo (fase 1) |
+| **PADRINO Core** | Windows + Linux | 0.2.0 (en desarrollo) |
 
 ## Open core
 
@@ -35,16 +35,16 @@ El agente es abierto a propósito: corre con permisos altos en tus equipos, así
 ¿Te interesa PADRINO Pro para tu empresa? Escríbeme a
 **[professional.sarmientojose96@gmail.com](mailto:professional.sarmientojose96@gmail.com)**.
 
-## Estado: fase 2 (varios equipos)
+## Estado: 0.2.0 (fase 2 cerrada)
 
 El código de AWELA 4.0.0 y de AWELO 4.0.0 vive aquí y se está uniendo en un **núcleo común**: un solo
 formato de evento, un solo motor de reglas, un catálogo único de hallazgos, una sola anonimización y
 un solo reporte con identidad de PADRINO. Los hallazgos de los eventos de ejemplo son **los mismos que
 daban AWELA y AWELO** (comprobado campo por campo); el único cambio de nombre es `ntfs_danado` →
 `fs_danado`. Ya hay un solo comando, `padrino`, que funciona en Windows y en Linux con el mismo código
-(versión `0.1.0`).
+(desde la versión `0.1.0`).
 
-En la fase 2, `padrino analizar` guarda el análisis de un equipo (hallazgos y resumen, **sin los
+Desde la `0.2.0`, `padrino analizar` guarda el análisis de un equipo (hallazgos y resumen, **sin los
 eventos**) para unir varios equipos, y `padrino inventario` lista el software instalado (también
 dentro del análisis, con `--inventario`); el formato está en [docs/protocolo.md](docs/protocolo.md).
 Ver [PLAN_DE_MEJORA.md](PLAN_DE_MEJORA.md).

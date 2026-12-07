@@ -268,8 +268,8 @@ pruebas de equivalencia pasan.
   el mismo comando `padrino reporte` y los eventos sintéticos. Las cifras de cada tarjeta (eventos,
   hallazgos, graves) salen del motor de reglas y una prueba comprueba que coinciden con el reporte al que
   llevan; otra, que ninguna página trae rutas del equipo que la genera. La CI la publica solo desde `main`.
-- Falta para cerrar la fase: activar Pages (Settings → Pages → *GitHub Actions*), unir `padrino-0.1` a
-  `main` con un PR y etiquetar `v0.1.0`.
+- **Cerrada con `v0.1.0`:** Pages activado, `padrino-0.1` unida a `main` con el PR #1 y la demo
+  publicada.
 
 ---
 
@@ -291,8 +291,11 @@ reporte y encontrar lo que solo se ve al mirarlos juntos.
 **Listo cuando:** el análisis de tu Windows y el de tu Ubuntu (WSL) salen en un solo reporte, y una IP
 sintética que ataca a los dos aparece como **un solo hallazgo correlacionado**.
 
-**Avance (2026-12-06):** 2.1 y 2.2 en la rama `padrino-0.2` de los dos repos; 2.3 y 2.4 hechas en
-local, y de la 2.5 a la 2.7 también. 396 tests pasan en Core y 52 en Pro.
+**Cerrada con `v0.2.0` (2026-12-07):** las siete tareas en la rama `padrino-0.2` de los dos repos,
+unida a `main` con un PR. 395 tests pasan en Core y 53 en Pro; la CI de Core lee de verdad Windows,
+Ubuntu, Debian y Fedora. El *listo cuando* se cumple: con los ejemplos, 203.0.113.45 sale como un
+solo hallazgo correlacionado (18 intentos en Windows y 40 en Linux), y el análisis real de tu Windows y
+el de tu Ubuntu (WSL) se unen en un reporte sin correlaciones falsas.
 
 - 2.1: `padrino analizar` (Windows y Linux) y `padrino/nucleo/analisis.py` (`construir`, `guardar`,
   `cargar`, `validar`). El formato, versión 1, está en `docs/protocolo.md`. Una prueba comprueba que
@@ -307,8 +310,9 @@ local, y de la 2.5 a la 2.7 también. 396 tests pasan en Core y 52 en Pro.
   pero no la cuenta en los objetos de los hallazgos ("ana desde IP_1", "soporte2"). Ahora
   `Anonimizador.objeto()` oculta la cuenta en las 9 reglas cuyo objeto es una cuenta; `root` y las
   demás cuentas del sistema se dejan ver, como en los mensajes. Falta llevarlo a las LTS (4.0.1).
-- Core pasa a `0.2.0.dev0` mientras dura la fase; Pro exige Core 0.2 (`CORE_MINIMO`) y, hasta que exista
-  el tag `v0.2.0`, lo instala desde la rama `padrino-0.2`.
+- Mientras duró la fase, Core fue `0.2.0.dev0` y Pro lo instaló desde la rama `padrino-0.2`. Al
+  cerrar, Core es `0.2.0` y Pro (también `0.2.0`, a la par) lo instala por el tag `v0.2.0` y exige Core
+  0.2 (`CORE_MINIMO`).
 - 2.2: `padrino_pro/flota.py` y `python -m padrino_pro flota CARPETA`. Valida cada análisis con Core y
   descarta lo que no lo es (con el motivo, sin detener la unión); si un equipo viene dos veces se queda
   el más reciente; semáforo general = el peor. Los anonimizados entran al semáforo pero no a la
