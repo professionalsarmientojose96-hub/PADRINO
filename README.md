@@ -34,24 +34,29 @@ El agente es abierto a propósito: corre con permisos altos en tus equipos, así
 ¿Te interesa PADRINO Pro para tu empresa? Escríbeme a
 **[professional.sarmientojose96@gmail.com](mailto:professional.sarmientojose96@gmail.com)**.
 
-## Estado: fase 1 (núcleo común)
+## Estado: fase 2 (varios equipos)
 
 El código de AWELA 4.0.0 y de AWELO 4.0.0 vive aquí y se está uniendo en un **núcleo común**: un solo
 formato de evento, un solo motor de reglas, un catálogo único de hallazgos, una sola anonimización y
 un solo reporte con identidad de PADRINO. Los hallazgos de los eventos de ejemplo son **los mismos que
 daban AWELA y AWELO** (comprobado campo por campo); el único cambio de nombre es `ntfs_danado` →
-`fs_danado`. Ya hay un solo comando, `padrino`, que funciona en Windows y en Linux con el mismo código.
+`fs_danado`. Ya hay un solo comando, `padrino`, que funciona en Windows y en Linux con el mismo código
+(versión `0.1.0`).
+
+En la fase 2, `padrino analizar` guarda el análisis de un equipo (hallazgos y resumen, **sin los
+eventos**) para unir varios equipos; el formato está en [docs/protocolo.md](docs/protocolo.md).
 Ver [PLAN_DE_MEJORA.md](PLAN_DE_MEJORA.md).
 
 | Carpeta | Qué hay |
 |---|---|
-| `padrino/nucleo/` | Lo común: `evento.py`, `reglas.py`, `catalogo.py`, `anonimizar.py` y `reporte/` |
+| `padrino/nucleo/` | Lo común: `evento.py`, `reglas.py`, `catalogo.py`, `anonimizar.py`, `analisis.py` y `reporte/` |
 | `padrino/windows/` | Lector y reglas de AWELA 4.0.0 (`winlogs/` y `main.py` → `cli.py`) |
 | `padrino/linux/` | Lectores, arranques, registros y reglas de AWELO 4.0.0 (`awelo/` y `main.py` → `cli.py`) |
 | `padrino/main.py` | El comando `padrino`: detecta la plataforma y usa el CLI que corresponde |
-| `tests/` | 312 tests, incluidas las **pruebas de equivalencia** contra el código original de AWELA y AWELO 4.0.0 |
+| `tests/` | 360 tests, incluidas las **pruebas de equivalencia** contra el código original de AWELA y AWELO 4.0.0 |
 | `datos/windows/`, `datos/linux/` | Eventos de ejemplo **sintéticos** y sus generadores |
 | `demo/` | La demo de GitHub Pages: portada y un reporte por plataforma (`python demo/generar.py _site`) |
+| `docs/protocolo.md` | Qué lleva el análisis de un equipo y qué nunca lleva |
 
 ## Uso
 
@@ -73,19 +78,28 @@ sudo python3 -m padrino seguridad --dias 7
 python -m padrino reporte --desde-archivo datos/windows/eventos_ejemplo.json
 python -m padrino reporte --desde-archivo datos/linux/eventos_ejemplo.json
 
+# Análisis del equipo en JSON (hallazgos y resumen, sin eventos), para unir varios equipos
+python -m padrino analizar
+python -m padrino analizar --anonimizar          # para compartirlo fuera de la empresa
+
 # Opciones propias de cada sistema
 python -m padrino --plataforma windows --help     # --log System, --id 41, --servidor...
 python -m padrino --plataforma linux --help       # --origen journald, --unidad ssh, --prioridad...
 ```
 
-Los comandos son los mismos en los dos sistemas (`eventos`, `salud`, `seguridad`, `reporte`); las
+Los comandos son los mismos en los dos sistemas (`eventos`, `salud`, `seguridad`, `reporte`,
+`analizar`); las
 opciones de lectura son propias de cada uno porque sus registros son distintos. El reporte tiene la
 identidad de PADRINO y marca la plataforma de cada hallazgo.
 
 ## Privacidad
 
 - Nunca se suben registros reales: `salidas/` y las exportaciones están en `.gitignore`.
-- Exportaciones y reportes **anonimizados por defecto**.
+- Exportaciones y reportes **anonimizados por defecto**: usuarios (también en los objetos de cada
+  hallazgo, como "ana desde IP_1"), equipos, IPs, SIDs, rutas y correos.
+- El análisis de `padrino analizar` va **sin anonimizar** por defecto porque es para la flota de la
+  propia empresa: ahí la misma IP en dos equipos tiene que verse como la misma. Nunca lleva eventos;
+  con `--anonimizar` sale listo para compartir. Ver [docs/protocolo.md](docs/protocolo.md).
 - La demo y los tests usan solo eventos sintéticos, con IPs de documentación.
 - Todo texto que viene de los registros se escapa en el reporte HTML.
 - Úsalo solo en equipos propios o que administres con permiso.

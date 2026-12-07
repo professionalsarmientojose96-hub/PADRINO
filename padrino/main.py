@@ -13,12 +13,13 @@ Cómo se decide la plataforma, en este orden:
   3. El sistema en el que corre.
 
 Uso:
-    padrino [eventos|salud|seguridad|reporte] [opciones de la plataforma]
+    padrino [eventos|salud|seguridad|reporte|analizar] [opciones de la plataforma]
     python -m padrino ...                     (lo mismo, sin instalar el comando)
 
 Ejemplos:
     padrino salud --dias 90
     padrino reporte --abrir
+    padrino analizar                                                      # JSON para la flota
     padrino reporte --desde-archivo datos/linux/eventos_ejemplo.json      # demo en cualquier sistema
     padrino --plataforma linux --help                                     # opciones de Linux
 """
@@ -35,12 +36,13 @@ AYUDA = f"""\
 PADRINO {__version__} — Platform Audit, Detection & Response for Infrastructure, Nodes & Operations
 Revisa los registros de Windows y de Linux y explica en español qué encontró.
 
-Uso: padrino [eventos|salud|seguridad|reporte] [--plataforma windows|linux] [opciones]
+Uso: padrino [eventos|salud|seguridad|reporte|analizar] [--plataforma windows|linux] [opciones]
 
   eventos     lista eventos filtrados (por defecto)
   salud       problemas conocidos del equipo
   seguridad   actividad sospechosa (administrador en Windows; sudo o grupo adm en Linux)
   reporte     reporte HTML con semáforo, gráficas y resumen ejecutivo
+  analizar    hallazgos y resumen del equipo en JSON, sin los eventos (para unir varios equipos)
 
   --plataforma windows|linux   forzar la plataforma (si no, se detecta sola)
   --version                    mostrar la versión

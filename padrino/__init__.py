@@ -9,4 +9,4 @@ Parte abierta (licencia MIT) de PADRINO: lo que corre en cada equipo.
 - `padrino.main`: el comando `padrino`, que detecta la plataforma.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0.dev0"

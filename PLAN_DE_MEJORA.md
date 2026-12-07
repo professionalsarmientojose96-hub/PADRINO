@@ -280,16 +280,40 @@ reporte y encontrar lo que solo se ve al mirarlos juntos.
 
 | # | Tarea | Repo | Commit sugerido |
 |---|---|---|---|
-| 2.1 | `padrino analizar --exportar equipo.json`: guarda los **hallazgos y el resumen** del equipo (no los eventos). Documentar el formato en `docs/protocolo.md` | Core | `[JSC:ADD] Exporta el análisis de un equipo` |
+| 2.1 | `padrino analizar --salida equipo.json`: guarda los **hallazgos y el resumen** del equipo (no los eventos). Documentar el formato en `docs/protocolo.md` | Core | `[JSC:ADD] Exporta el análisis de un equipo` |
 | 2.2 | `flota.py`: unir varios análisis; semáforo por equipo y semáforo general | Pro | `[JSC:ADD] Une el análisis de varios equipos` |
 | 2.3 | **Correlación entre equipos:** la misma IP con `inicio_fallido` en varios equipos (RDP en Windows y SSH en Linux), la misma cuenta creada en varios equipos el mismo día, `log_borrado` en más de un equipo | Pro | `[JSC:ADD] Correlación de hallazgos entre equipos` |
 | 2.4 | Reporte de flota: tabla de equipos (plataforma, semáforo, último análisis) + hallazgos correlacionados arriba | Pro | `[JSC:ADD] Reporte de flota` |
 | 2.5 | Flota sintética de ejemplo (3 Windows + 3 Linux, IPs de documentación, nombres `*.example`) | Pro | `[JSC:ADD] Flota de ejemplo` |
 | 2.6 | Publicar el HTML del reporte de flota de ejemplo en Pages del repo público, como vitrina de Pro | Core | `[JSC:ADD] Demo del reporte de flota de PADRINO Pro` |
-| 2.7 | `padrino inventario`: software instalado con nombre, versión y editor. Windows: claves `Uninstall` del registro (64 y 32 bits, y las del usuario); Linux: `dpkg-query` o `rpm -qa`. Opcional en `analizar --exportar` y documentado en `docs/protocolo.md`. Sin dependencias nuevas | Core | `[JSC:ADD] Inventario de software del equipo` |
+| 2.7 | `padrino inventario`: software instalado con nombre, versión y editor. Windows: claves `Uninstall` del registro (64 y 32 bits, y las del usuario); Linux: `dpkg-query` o `rpm -qa`. Opcional en `padrino analizar` y documentado en `docs/protocolo.md`. Sin dependencias nuevas | Core | `[JSC:ADD] Inventario de software del equipo` |
 
 **Listo cuando:** el análisis de tu Windows y el de tu Ubuntu (WSL) salen en un solo reporte, y una IP
 sintética que ataca a los dos aparece como **un solo hallazgo correlacionado**.
+
+**Avance (2026-12-06):** 2.1 y 2.2 hechas en local, en la rama `padrino-0.2` de los dos repos. 360 tests
+pasan en Core y 20 en Pro.
+
+- 2.1: `padrino analizar` (Windows y Linux) y `padrino/nucleo/analisis.py` (`construir`, `guardar`,
+  `cargar`, `validar`). El formato, versión 1, está en `docs/protocolo.md`. Una prueba comprueba que
+  **ningún mensaje** de los eventos entra al análisis. Lleva las IPs de cada hallazgo aparte (`ips`)
+  para la correlación: la IP de documentación 203.0.113.45 ataca a los dos ejemplos, así que la 2.3 ya
+  tiene con qué probar. Probado de verdad en tu Windows (sin administrador: el archivo dice
+  `seguridad: false`) y en Ubuntu (WSL).
+- **Decisión:** el análisis va **sin anonimizar** por defecto (ver *Decisiones*), porque los marcadores
+  se numeran en cada equipo: anonimizado por equipo, `IP_1` en dos equipos puede ser otra IP y la
+  correlación inventaría ataques. `--anonimizar` es para compartirlo fuera y el archivo lo marca.
+- **Error de privacidad corregido** (venía de AWELA y AWELO 4.0): el reporte anonimizado ocultaba la IP
+  pero no la cuenta en los objetos de los hallazgos ("ana desde IP_1", "soporte2"). Ahora
+  `Anonimizador.objeto()` oculta la cuenta en las 9 reglas cuyo objeto es una cuenta; `root` y las
+  demás cuentas del sistema se dejan ver, como en los mensajes. Falta llevarlo a las LTS (4.0.1).
+- Core pasa a `0.2.0.dev0` mientras dura la fase; Pro exige Core 0.2 (`CORE_MINIMO`) y, hasta que exista
+  el tag `v0.2.0`, lo instala desde la rama `padrino-0.2`.
+- 2.2: `padrino_pro/flota.py` y `python -m padrino_pro flota CARPETA`. Valida cada análisis con Core y
+  descarta lo que no lo es (con el motivo, sin detener la unión); si un equipo viene dos veces se queda
+  el más reciente; semáforo general = el peor. Los anonimizados entran al semáforo pero no a la
+  correlación ni a la deduplicación (`EQUIPO_1` se repite entre equipos), y los equipos sin revisión de
+  seguridad se marcan: su verde puede no serlo. Probado con los dos ejemplos y tus dos equipos reales.
 
 ---
 
@@ -384,6 +408,7 @@ y la demo muestra teléfonos sintéticos junto a los equipos.
 | Decisión | Resultado | Cuándo |
 |---|---|---|
 | Modelo del producto | ✅ ***Open core***: Core público con licencia **MIT**, Pro privado con licencia comercial | Decidido el 2026-12-04 |
+| Anonimizar el análisis de un equipo | ✅ **Sin anonimizar por defecto**; `--anonimizar` para compartirlo fuera, y Pro no correlaciona análisis anonimizados | Decidido el 2026-12-06 |
 | Dónde corre el servidor | Pendiente. Recomendación: primero en la red de la empresa (menos responsabilidad sobre datos ajenos); nube propia (SaaS) después | Antes de la fase 3 |
 | Canales de alertas | Pendiente. Recomendación: correo y webhook genérico; lo demás a pedido | Antes de la fase 4 |
 

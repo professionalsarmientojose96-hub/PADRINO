@@ -37,6 +37,8 @@ jobs:
           sudo "$PY" -m padrino salud --dias 1
           sudo "$PY" -m padrino seguridad --dias 1
           sudo "$PY" -m padrino reporte --dias 1 --salida salidas/reporte_ci.html
+          sudo "$PY" -m padrino analizar --dias 1 --salida salidas/analisis_ci.json
+          python -c "from padrino.nucleo.analisis import cargar; a = cargar('salidas/analisis_ci.json'); print(a['plataforma'], a['resumen'])"
       - name: Instalar como paquete y usarlo desde otra carpeta
         run: |
           python -m pip install .
@@ -66,6 +68,8 @@ jobs:
           python -m padrino --dias 1 --mostrar 2
           python -m padrino salud --dias 7
           python -m padrino reporte --dias 7 --salida salidas/reporte_ci.html
+          python -m padrino analizar --dias 7 --salida salidas/analisis_ci.json
+          python -c "from padrino.nucleo.analisis import cargar; a = cargar('salidas/analisis_ci.json'); print(a['plataforma'], a['resumen'])"
 
   distros:
     name: Archivos de log (${{ matrix.distro }})
