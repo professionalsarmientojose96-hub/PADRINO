@@ -45,16 +45,17 @@ daban AWELA y AWELO** (comprobado campo por campo); el único cambio de nombre e
 (versión `0.1.0`).
 
 En la fase 2, `padrino analizar` guarda el análisis de un equipo (hallazgos y resumen, **sin los
-eventos**) para unir varios equipos; el formato está en [docs/protocolo.md](docs/protocolo.md).
+eventos**) para unir varios equipos, y `padrino inventario` lista el software instalado (también
+dentro del análisis, con `--inventario`); el formato está en [docs/protocolo.md](docs/protocolo.md).
 Ver [PLAN_DE_MEJORA.md](PLAN_DE_MEJORA.md).
 
 | Carpeta | Qué hay |
 |---|---|
-| `padrino/nucleo/` | Lo común: `evento.py`, `reglas.py`, `catalogo.py`, `anonimizar.py`, `analisis.py` y `reporte/` |
-| `padrino/windows/` | Lector y reglas de AWELA 4.0.0 (`winlogs/` y `main.py` → `cli.py`) |
-| `padrino/linux/` | Lectores, arranques, registros y reglas de AWELO 4.0.0 (`awelo/` y `main.py` → `cli.py`) |
+| `padrino/nucleo/` | Lo común: `evento.py`, `reglas.py`, `catalogo.py`, `anonimizar.py`, `analisis.py`, `inventario.py` y `reporte/` |
+| `padrino/windows/` | Lector y reglas de AWELA 4.0.0 (`winlogs/` y `main.py` → `cli.py`); `inventario.py` lee el registro |
+| `padrino/linux/` | Lectores, arranques, registros y reglas de AWELO 4.0.0 (`awelo/` y `main.py` → `cli.py`); `inventario.py` lee dpkg o rpm |
 | `padrino/main.py` | El comando `padrino`: detecta la plataforma y usa el CLI que corresponde |
-| `tests/` | 363 tests, incluidas las **pruebas de equivalencia** contra el código original de AWELA y AWELO 4.0.0 |
+| `tests/` | 396 tests, incluidas las **pruebas de equivalencia** contra el código original de AWELA y AWELO 4.0.0 |
 | `datos/windows/`, `datos/linux/` | Eventos de ejemplo **sintéticos** y sus generadores |
 | `demo/` | La demo de GitHub Pages: portada, un reporte por plataforma y la vitrina de Pro (`flota.html`, generada en Pro con una flota sintética y subida ya hecha) (`python demo/generar.py _site`) |
 | `docs/protocolo.md` | Qué lleva el análisis de un equipo y qué nunca lleva |
@@ -82,6 +83,11 @@ python -m padrino reporte --desde-archivo datos/linux/eventos_ejemplo.json
 # Análisis del equipo en JSON (hallazgos y resumen, sin eventos), para unir varios equipos
 python -m padrino analizar
 python -m padrino analizar --anonimizar          # para compartirlo fuera de la empresa
+python -m padrino analizar --inventario          # y con el software instalado
+
+# Software instalado: nombre, versión y editor (registro en Windows; dpkg o rpm en Linux)
+python -m padrino inventario
+python -m padrino inventario --salida salidas/inventario.csv
 
 # Opciones propias de cada sistema
 python -m padrino --plataforma windows --help     # --log System, --id 41, --servidor...
@@ -89,7 +95,7 @@ python -m padrino --plataforma linux --help       # --origen journald, --unidad 
 ```
 
 Los comandos son los mismos en los dos sistemas (`eventos`, `salud`, `seguridad`, `reporte`,
-`analizar`); las
+`analizar`, `inventario`); las
 opciones de lectura son propias de cada uno porque sus registros son distintos. El reporte tiene la
 identidad de PADRINO y marca la plataforma de cada hallazgo.
 

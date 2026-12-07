@@ -101,9 +101,45 @@ Cada hallazgo:
 | `ips` | `[ip, veces, primero, ultimo]` de las IPs que aparecen en los objetos, sin las locales. Es lo que se compara entre equipos |
 | `rafagas` | Intentos seguidos que superaron el umbral (5 en 10 minutos en `inicio_fallido`). En Linux `grupo` es la IP; en Windows va vacío |
 
+## Inventario de software (opcional)
+
+Solo con `padrino analizar --inventario`: el análisis lleva además la llave `inventario`. Sin esa
+opción la llave **no aparece** (no va como `null`), así que los análisis de antes siguen siendo
+válidos y no hace falta subir la versión del formato.
+
+```json
+ "inventario": {
+  "fuente": "dpkg",
+  "programas": [
+   {"nombre": "adduser", "version": "3.137ubuntu1", "editor": "Ubuntu Developers"},
+   {"nombre": "openssh-server", "version": "1:9.6p1-3ubuntu13.5", "editor": "Ubuntu Developers"}
+  ]
+ }
+```
+
+| Campo | Qué es |
+|---|---|
+| `fuente` | De dónde salió: `registro` (Windows), `dpkg` (Debian, Ubuntu) o `rpm` (Fedora, RHEL, openSUSE) |
+| `programas[]` | Un programa por elemento, sin repetidos y en orden alfabético. Exactamente `nombre`, `version` y `editor`, los tres como texto (`""` si el sistema no lo da) |
+
+- **Windows**: las claves `Uninstall` del registro, en la vista de 64 y de 32 bits y las de cada usuario
+  cargado en `HKEY_USERS`. Se dejan fuera los componentes del sistema y las actualizaciones de otro
+  programa, como en "Aplicaciones instaladas". Sin administrador solo se ven las del usuario actual.
+- **Linux**: los paquetes instalados de `dpkg-query` o de `rpm -qa`. El editor es el mantenedor del
+  paquete o el vendor, **sin el correo**. No cubre snap, flatpak ni lo compilado a mano.
+- Es el inventario del equipo donde corre `padrino`: con `--desde-archivo` no se toma (lo avisa) y el
+  análisis sale sin la llave.
+- `--anonimizar` no lo cambia: nombres de programas, versiones y editores no identifican a nadie.
+
+`padrino inventario` muestra la misma lista sin hacer el análisis; con `--salida X.csv` la guarda en CSV
+(con BOM, para Excel) y con `--salida X.json` en un documento propio: `formato: "padrino-inventario"`,
+`version_formato: 1`, `padrino`, `generado`, `equipo`, `plataforma`, `fuente` y `programas`.
+
 ## Qué nunca lleva
 
 - El mensaje de ningún evento, ni `datos` (campos crudos de Windows) ni `campos` (UID, PID y arranque
   de Linux).
 - Rutas, usuarios o IPs que no estén en los objetos de un hallazgo.
+- Del inventario: rutas de instalación, a qué usuario pertenece un programa ni correos de
+  mantenedores.
 - Nada del equipo que lo lee (quien une la flota no agrega ni quita datos de un análisis).

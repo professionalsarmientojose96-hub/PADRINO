@@ -120,7 +120,7 @@ def _hallazgo(h, categoria, anon):
 
 def construir(eventos, salud, seguridad, *, plataforma, desde=None, hasta=None,
               logs_revisados=(), seguridad_revisada=True, anonimizar=False, equipo=None,
-              generado=None, anonimizador=None):
+              generado=None, anonimizador=None, inventario=None):
     """Arma el análisis de un equipo a partir de sus eventos y hallazgos ya evaluados.
 
     Los eventos solo se usan para contar (total, por nivel, fuentes) y saber el equipo:
@@ -161,6 +161,8 @@ def construir(eventos, salud, seguridad, *, plataforma, desde=None, hasta=None,
             "hallazgos": {g: por_gravedad[g] for g in GRAVEDADES},
         },
         "hallazgos": hallazgos,
+        # Opcional: solo con `padrino analizar --inventario` (ver padrino.nucleo.inventario)
+        **({"inventario": inventario} if inventario is not None else {}),
     }
 
 
@@ -196,6 +198,9 @@ def resumen_en_texto(analisis, ruta=None):
     if ips:
         lineas.append("  IPs en hallazgos de seguridad: " + ", ".join(ip for ip, _ in ips.most_common(5))
                       + (f" y {len(ips) - 5} más" if len(ips) > 5 else ""))
+    if "inventario" in analisis:
+        inv = analisis["inventario"]
+        lineas.append(f"  Software instalado: {len(inv['programas'])} programas (de {inv['fuente']})")
     if ruta:
         nota = ("anonimizado: no se puede unir con otros equipos" if analisis["anonimizado"] else
                 "SIN anonimizar: es para la flota de tu empresa, no lo publiques")
@@ -229,6 +234,13 @@ def validar(analisis):
             if not all(_entrada_valida(x) for x in h[campo]):
                 raise AnalisisInvalido(f"hallazgo {i} ({h['clave']}): cada elemento de {campo} "
                                        "debe ser [nombre, veces, primero, ultimo]")
+    if "inventario" in analisis:
+        from padrino.nucleo.inventario import validar as validar_inventario
+
+        try:
+            validar_inventario(analisis["inventario"])
+        except ValueError as e:
+            raise AnalisisInvalido(str(e)) from e
     return analisis
 
 

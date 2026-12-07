@@ -57,13 +57,14 @@ def crear_parser():
         epilog="Para leer todo el journal: sudo, o el grupo adm / systemd-journal.",
     )
     parser.add_argument("comando", nargs="?", default="eventos",
-                        choices=("eventos", "salud", "seguridad", "reporte", "analizar"),
+                        choices=("eventos", "salud", "seguridad", "reporte", "analizar", "inventario"),
                         help="eventos: lista eventos filtrados (por defecto). "
                              "salud: detecta problemas conocidos del equipo. "
                              "seguridad: detecta actividad sospechosa (con sudo o grupo adm). "
                              "reporte: genera un reporte HTML con todo lo anterior. "
                              "analizar: guarda los hallazgos y el resumen del equipo en JSON, "
-                             "sin los eventos, para unirlo con otros equipos.")
+                             "sin los eventos, para unirlo con otros equipos. "
+                             "inventario: lista el software instalado (con --salida, a CSV o JSON).")
     parser.add_argument("--origen", choices=("auto", "journald", "archivos"), default="auto",
                         help="De dónde leer: journald (journalctl), archivos (/var/log) o "
                              "auto = journald si existe, si no los archivos (por defecto).")
@@ -95,13 +96,16 @@ def crear_parser():
                         help="Analizar eventos de un archivo JSON (una exportación) en lugar de "
                              "los registros del sistema. Funciona en cualquier sistema.")
     parser.add_argument("--salida", metavar="RUTA",
-                        help="Solo para 'reporte' y 'analizar'. Dónde guardar el HTML o el JSON "
+                        help="Solo para 'reporte', 'analizar' e 'inventario'. Dónde guardar el HTML, el JSON o el CSV "
                              "(por defecto: salidas/reporte_FECHA.html o salidas/analisis_EQUIPO_FECHA.json).")
     parser.add_argument("--abrir", action="store_true",
                         help="Solo para 'reporte'. Abrir el reporte en el navegador al terminar.")
     parser.add_argument("--anonimizar", action="store_true",
                         help="Solo para 'analizar'. Ocultar usuarios, equipos e IPs para compartirlo "
                              "fuera de la empresa (un análisis anonimizado no se puede unir con otros).")
+    parser.add_argument("--inventario", action="store_true",
+                        help="Solo para 'analizar'. Incluir el software instalado en el equipo "
+                             "(nombre, versión y editor).")
     return parser
 
 
@@ -397,7 +401,11 @@ def comando_analizar(args, eventos, con_prioridad, desde):
     from padrino.nucleo.analisis import construir, guardar, resumen_en_texto
 
     r = evaluar_todo(args, eventos, desde, "Analizando el equipo")
-    analisis = construir(**r, plataforma="linux", anonimizar=args.anonimizar)
+    from padrino.linux.inventario import leer
+    from padrino.nucleo.inventario import para_analisis
+
+    analisis = construir(**r, plataforma="linux", anonimizar=args.anonimizar,
+                         inventario=para_analisis(args, leer))
     print(resumen_en_texto(analisis, guardar(analisis, args.salida)))
 
 
@@ -410,6 +418,11 @@ def main(argv=None):
     from padrino.linux.filtros import fecha_desde_dias
 
     args = crear_parser().parse_args(argv)
+    if args.comando == "inventario":       # no lee registros de eventos
+        from padrino.linux.inventario import leer
+        from padrino.nucleo.inventario import comando
+
+        return comando(args, leer, "linux")
     if args.dias is None:
         args.dias = DIAS_POR_COMANDO[args.comando]
     if args.maximo is None:

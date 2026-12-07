@@ -292,7 +292,7 @@ reporte y encontrar lo que solo se ve al mirarlos juntos.
 sintética que ataca a los dos aparece como **un solo hallazgo correlacionado**.
 
 **Avance (2026-12-06):** 2.1 y 2.2 en la rama `padrino-0.2` de los dos repos; 2.3 y 2.4 hechas en
-local, y 2.5 y 2.6 también. 367 tests pasan en Core y 52 en Pro.
+local, y de la 2.5 a la 2.7 también. 396 tests pasan en Core y 52 en Pro.
 
 - 2.1: `padrino analizar` (Windows y Linux) y `padrino/nucleo/analisis.py` (`construir`, `guardar`,
   `cargar`, `validar`). El formato, versión 1, está en `docs/protocolo.md`. Una prueba comprueba que
@@ -344,8 +344,17 @@ local, y 2.5 y 2.6 también. 367 tests pasan en Core y 52 en Pro.
   lo copia. En modo vitrina el reporte avisa que los datos son inventados y enlaza a la portada, en
   lugar del aviso de datos reales. Las pruebas de Core revisan esa página como cualquier dato que
   entra de fuera: solo equipos `*.example`, solo IPs de documentación, sin el aviso de datos reales y
-  sin mencionar el módulo de parches en ninguna página. Una prueba de Pro (solo en local) exige que
+  sin mencionar en ninguna página lo que Pro aún no anuncia. Una prueba de Pro (solo en local) exige que
   la copia de Core coincida con lo que genera hoy: si cambia Core o Pro, hay que regenerarla.
+- 2.7: `padrino inventario` y `padrino analizar --inventario`. Windows lee las claves `Uninstall` del
+  registro con `winreg` (64 y 32 bits y cada usuario de `HKEY_USERS`, sin componentes del sistema ni
+  actualizaciones de otro programa); Linux, `dpkg-query` o `rpm -qa`, con el editor sin correo. Solo
+  nombre, versión y editor: ni rutas ni usuarios. La llave `inventario` del análisis solo aparece si se
+  pide, así que los análisis de antes (y la flota de ejemplo de Pro) siguen igual. Con
+  `--desde-archivo` no se toma, porque sería el del equipo que lo corre y no el del archivo. Probado de
+  verdad: 47 programas en tu Windows (los mismos que cuenta PowerShell aparte) y 527 paquetes en Ubuntu
+  (WSL), los mismos que `dpkg -l`. La CI lo prueba en el servidor Windows, el Ubuntu, y con dpkg en
+  Debian y rpm en Fedora.
 
 ---
 
