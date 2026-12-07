@@ -112,8 +112,10 @@ def test_mezclado_anonimizado_no_deja_ips_ni_equipos(mezclados):
         assert dato not in pagina
 
 
-def test_anonimizado_tampoco_deja_las_cuentas_de_los_objetos(mezclados):
+def test_anonimizado_tampoco_deja_las_cuentas_de_los_objetos(mezclados, monkeypatch):
     """Antes se ocultaba la IP de "ana desde 203.0.113.45" pero no "ana" (venía así de las LTS)."""
+    # El anonimizador oculta siempre al usuario actual: en los contenedores de la CI es root
+    monkeypatch.setattr("getpass.getuser", lambda: "pepe")
     pagina = _generar(mezclados)
     objetos = re.findall(r"<li>([^<]+)<b>", pagina)
     assert any(o.startswith("USUARIO_") and " desde IP_" in o for o in objetos)
