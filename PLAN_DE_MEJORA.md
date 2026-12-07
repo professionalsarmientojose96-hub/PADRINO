@@ -309,7 +309,7 @@ el de tu Ubuntu (WSL) se unen en un reporte sin correlaciones falsas.
 - **Error de privacidad corregido** (venía de AWELA y AWELO 4.0): el reporte anonimizado ocultaba la IP
   pero no la cuenta en los objetos de los hallazgos ("ana desde IP_1", "soporte2"). Ahora
   `Anonimizador.objeto()` oculta la cuenta en las 9 reglas cuyo objeto es una cuenta; `root` y las
-  demás cuentas del sistema se dejan ver, como en los mensajes. Falta llevarlo a las LTS (4.0.1).
+  demás cuentas del sistema se dejan ver, como en los mensajes. Llevado a AWELA y AWELO 4.0.1.
 - Mientras duró la fase, Core fue `0.2.0.dev0` y Pro lo instaló desde la rama `padrino-0.2`. Al
   cerrar, Core es `0.2.0` y Pro (también `0.2.0`, a la par) lo instala por el tag `v0.2.0` y exige Core
   0.2 (`CORE_MINIMO`).
