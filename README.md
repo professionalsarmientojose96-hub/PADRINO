@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/professionalsarmientojose96-hub/PADRINO/actions/workflows/ci.yml/badge.svg)](https://github.com/professionalsarmientojose96-hub/PADRINO/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-0f766e)](LICENSE)
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.0.1%20(fase%201)-6d28d9)](PLAN_DE_MEJORA.md)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.1.0-6d28d9)](PLAN_DE_MEJORA.md)
 
 *El padrino de la familia: cuida a todos tus equipos, Windows y Linux.*
 
