@@ -291,8 +291,8 @@ reporte y encontrar lo que solo se ve al mirarlos juntos.
 **Listo cuando:** el análisis de tu Windows y el de tu Ubuntu (WSL) salen en un solo reporte, y una IP
 sintética que ataca a los dos aparece como **un solo hallazgo correlacionado**.
 
-**Avance (2026-12-06):** 2.1 y 2.2 hechas en local, en la rama `padrino-0.2` de los dos repos. 360 tests
-pasan en Core y 20 en Pro.
+**Avance (2026-12-06):** 2.1 y 2.2 en la rama `padrino-0.2` de los dos repos; 2.3 y 2.4 hechas en
+local, y 2.5 y 2.6 también. 367 tests pasan en Core y 52 en Pro.
 
 - 2.1: `padrino analizar` (Windows y Linux) y `padrino/nucleo/analisis.py` (`construir`, `guardar`,
   `cargar`, `validar`). El formato, versión 1, está en `docs/protocolo.md`. Una prueba comprueba que
@@ -314,6 +314,38 @@ pasan en Core y 20 en Pro.
   el más reciente; semáforo general = el peor. Los anonimizados entran al semáforo pero no a la
   correlación ni a la deduplicación (`EQUIPO_1` se repite entre equipos), y los equipos sin revisión de
   seguridad se marcan: su verde puede no serlo. Probado con los dos ejemplos y tus dos equipos reales.
+- La CI de Core falló en los contenedores Debian y Fedora: una prueba del reporte anonimizado dependía
+  del usuario que la corre (el anonimizador siempre oculta al usuario actual, y ahí es `root`). Se fijó
+  el usuario en la prueba; ahora pasa también como root.
+- Cada elemento de `objetos` e `ips` del análisis lleva su primera y última fecha
+  (`[nombre, veces, primero, ultimo]`): sin eso no se sabe si una cuenta se creó "el mismo día" en dos
+  equipos. El formato sigue en la versión 1 porque aún no se publica.
+- 2.3: `padrino_pro/correlacion.py`, con las tres búsquedas del plan. Con los dos ejemplos de Core,
+  203.0.113.45 sale como **un solo hallazgo** (18 intentos en Windows y 40 en Linux), que es el *listo
+  cuando* de la fase; también los registros borrados en los dos. Con tus equipos reales no aparece
+  ninguna correlación falsa.
+- 2.4: `padrino_pro/reporte/` y `python -m padrino_pro flota CARPETA --reporte`. Usa los estilos del
+  reporte de Core (leídos del paquete instalado), así los dos se ven de la misma familia. Arriba, lo
+  que cruza equipos; luego la tabla de equipos y los hallazgos que se repiten (en cuántos equipos sale
+  cada uno). Escapa todo lo que viene de los análisis y sustituye la plantilla en una sola pasada (un
+  equipo llamado `{{CSS}}` no inyecta nada). De los archivos descartados solo muestra el nombre, no la
+  ruta. Revisado en el navegador en claro, oscuro y celular.
+- 2.5: `datos/flota/generar.py` en Pro escribe el análisis de 6 equipos **sintéticos** (3 Windows y
+  3 Linux, `*.example`, IPs de documentación). Los eventos pasan por las reglas y `construir` de Core,
+  así que cada archivo es lo que daría `padrino analizar`. La historia muestra las tres correlaciones:
+  203.0.113.77 intenta entrar en caja-01 y contabilidad (RDP) y en web-01 (SSH); al día siguiente
+  aparece `soporte_ti` en contabilidad y en respaldos, y se borran registros en contabilidad y web-01.
+  Hay un equipo verde, uno ámbar sin revisión de seguridad (recepción: también la atacaron, pero sin
+  Security no se ve) y un disco dañándose. Una prueba regenera los archivos y exige que coincidan con
+  los subidos: si cambian las reglas de Core, hay que regenerarlos.
+- 2.6: la demo de Pages suma `flota.html`, el reporte de la flota de ejemplo, y una tarjeta de Pro en
+  la portada. La CI de Core no puede generarlo (Pro es privado): se genera en Pro con
+  `datos/flota/vitrina.py ../PADRINO/demo/flota.html` y se sube aquí ya hecho; `demo/generar.py` solo
+  lo copia. En modo vitrina el reporte avisa que los datos son inventados y enlaza a la portada, en
+  lugar del aviso de datos reales. Las pruebas de Core revisan esa página como cualquier dato que
+  entra de fuera: solo equipos `*.example`, solo IPs de documentación, sin el aviso de datos reales y
+  sin mencionar el módulo de parches en ninguna página. Una prueba de Pro (solo en local) exige que
+  la copia de Core coincida con lo que genera hoy: si cambia Core o Pro, hay que regenerarla.
 
 ---
 

@@ -7,7 +7,8 @@
 *El padrino de la familia: cuida a todos tus equipos, Windows y Linux.*
 
 **[Ver la demo](https://professionalsarmientojose96-hub.github.io/PADRINO/)**: el reporte de un equipo
-Windows y de un servidor Linux, con datos sintéticos.
+Windows y de un servidor Linux, y el reporte de una flota de 6 equipos con PADRINO Pro, todo con datos
+sintéticos.
 
 **PADRINO Core** es la parte abierta de PADRINO: lo que corre en **cada equipo**. Lee los registros de
 Windows y de Linux, detecta problemas de salud y actividad sospechosa, y los explica en español con un
@@ -53,9 +54,9 @@ Ver [PLAN_DE_MEJORA.md](PLAN_DE_MEJORA.md).
 | `padrino/windows/` | Lector y reglas de AWELA 4.0.0 (`winlogs/` y `main.py` → `cli.py`) |
 | `padrino/linux/` | Lectores, arranques, registros y reglas de AWELO 4.0.0 (`awelo/` y `main.py` → `cli.py`) |
 | `padrino/main.py` | El comando `padrino`: detecta la plataforma y usa el CLI que corresponde |
-| `tests/` | 360 tests, incluidas las **pruebas de equivalencia** contra el código original de AWELA y AWELO 4.0.0 |
+| `tests/` | 363 tests, incluidas las **pruebas de equivalencia** contra el código original de AWELA y AWELO 4.0.0 |
 | `datos/windows/`, `datos/linux/` | Eventos de ejemplo **sintéticos** y sus generadores |
-| `demo/` | La demo de GitHub Pages: portada y un reporte por plataforma (`python demo/generar.py _site`) |
+| `demo/` | La demo de GitHub Pages: portada, un reporte por plataforma y la vitrina de Pro (`flota.html`, generada en Pro con una flota sintética y subida ya hecha) (`python demo/generar.py _site`) |
 | `docs/protocolo.md` | Qué lleva el análisis de un equipo y qué nunca lleva |
 
 ## Uso

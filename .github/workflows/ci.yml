@@ -120,7 +120,8 @@ jobs:
         with:
           python-version: "3.14"
       - name: Generar la demo con datos sintéticos
-        # Portada + reporte de Windows + reporte de Linux. Sin anonimizar porque los datos son inventados.
+        # Portada + reporte de Windows + reporte de Linux + vitrina de Pro (demo/flota.html, ya hecha).
+        # Sin anonimizar porque los datos son inventados.
         run: python demo/generar.py _site
       - uses: actions/upload-pages-artifact@v5
         with:
