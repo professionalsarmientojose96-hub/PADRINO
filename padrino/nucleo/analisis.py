@@ -118,9 +118,23 @@ def _hallazgo(h, categoria, anon):
     }
 
 
+# Revisiones de la postura cuyo detalle nombra cuentas: al anonimizar solo queda cuántas
+_POSTURA_CON_CUENTAS = {"administradores", "cuentas_sin_uso"}
+
+
+def _postura_anonima(postura, anon):
+    revisiones = []
+    for r in postura["revisiones"]:
+        detalle = r["detalle"]
+        if r["clave"] in _POSTURA_CON_CUENTAS and detalle:
+            detalle = "(cuentas ocultas al anonimizar)"
+        revisiones.append({**r, "detalle": anon.texto(detalle)})
+    return {**postura, "revisiones": revisiones}
+
+
 def construir(eventos, salud, seguridad, *, plataforma, desde=None, hasta=None,
               logs_revisados=(), seguridad_revisada=True, anonimizar=False, equipo=None,
-              generado=None, anonimizador=None, inventario=None):
+              generado=None, anonimizador=None, inventario=None, postura=None):
     """Arma el análisis de un equipo a partir de sus eventos y hallazgos ya evaluados.
 
     Los eventos solo se usan para contar (total, por nivel, fuentes) y saber el equipo:
@@ -138,6 +152,8 @@ def construir(eventos, salud, seguridad, *, plataforma, desde=None, hasta=None,
         anon.equipos.add(equipo)
         equipo = anon.marcador("EQUIPO", equipo)
 
+    if anon and postura is not None:
+        postura = _postura_anonima(postura, anon)
     hallazgos = ([_hallazgo(h, "salud", anon) for h in salud]
                  + [_hallazgo(h, "seguridad", anon) for h in seguridad])
     if hasta is None and eventos:
@@ -163,6 +179,8 @@ def construir(eventos, salud, seguridad, *, plataforma, desde=None, hasta=None,
         "hallazgos": hallazgos,
         # Opcional: solo con `padrino analizar --inventario` (ver padrino.nucleo.inventario)
         **({"inventario": inventario} if inventario is not None else {}),
+        # Opcional: solo con `padrino analizar --postura` (ver padrino.nucleo.postura)
+        **({"postura": postura} if postura is not None else {}),
     }
 
 
@@ -201,6 +219,11 @@ def resumen_en_texto(analisis, ruta=None):
     if "inventario" in analisis:
         inv = analisis["inventario"]
         lineas.append(f"  Software instalado: {len(inv['programas'])} programas (de {inv['fuente']})")
+    if "postura" in analisis:
+        from padrino.nucleo.postura import riesgos
+
+        n = riesgos(analisis["postura"])
+        lineas.append(f"  Postura: {n['alta']} riesgos de gravedad alta, {n['media']} media, {n['baja']} baja")
     if ruta:
         nota = ("anonimizado: no se puede unir con otros equipos" if analisis["anonimizado"] else
                 "SIN anonimizar: es para la flota de tu empresa, no lo publiques")
@@ -239,6 +262,13 @@ def validar(analisis):
 
         try:
             validar_inventario(analisis["inventario"])
+        except ValueError as e:
+            raise AnalisisInvalido(str(e)) from e
+    if "postura" in analisis:
+        from padrino.nucleo.postura import validar as validar_postura
+
+        try:
+            validar_postura(analisis["postura"])
         except ValueError as e:
             raise AnalisisInvalido(str(e)) from e
     return analisis

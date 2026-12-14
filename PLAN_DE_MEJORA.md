@@ -412,6 +412,17 @@ como hallazgo. PADRINO, AWELA y AWELO se instalan y desinstalan limpios con su i
 - Las pruebas de equivalencia usan ahora una copia congelada de los ejemplos de la 0.2
   (`tests/equivalencia/ejemplo_*_lts.json`), porque el ejemplo de Windows ya trae la historia de
   Defender y del ataque; las reglas nuevas se declaran en `REGLAS_NUEVAS`.
+- R.4: `padrino postura` y `padrino analizar --postura`. `padrino/nucleo/postura.py` tiene el
+  catálogo de revisiones y el formato (en `docs/protocolo.md`); `padrino/windows/postura.py` junta los
+  hechos (registro con winreg, más **una** llamada a PowerShell) y `evaluar` decide, sin Windows, cada
+  una de las 12 revisiones. Lo que no se puede comprobar sale `sin_revisar`, nunca `bien`; las
+  directivas de grupo mandan sobre el valor local; un antivirus de otra marca encendido cuenta, y
+  Defender en modo pasivo no; las cuentas deshabilitadas no cuentan como administradores. Al
+  anonimizar, la postura no lleva nombres de cuentas. Probado en tu Windows sin administrador:
+  coincide con lo que da PowerShell aparte (firewall en los tres perfiles, RDP cerrado, UAC, la
+  actualización del 3 de diciembre, protección contra alteraciones apagada). Cinco errores metidos a
+  propósito en la evaluación hacen fallar las pruebas. **Pendiente:** correrlo como administrador para
+  comprobar la lectura de `auditpol` y del cifrado por WMI.
 
 ---
 

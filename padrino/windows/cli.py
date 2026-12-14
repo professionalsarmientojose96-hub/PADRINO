@@ -39,13 +39,15 @@ def crear_parser():
         epilog="Para leer Security, ejecuta la terminal como administrador.",
     )
     parser.add_argument("comando", nargs="?", default="eventos",
-                        choices=("eventos", "salud", "seguridad", "reporte", "analizar", "inventario"),
+                        choices=("eventos", "salud", "seguridad", "reporte", "analizar", "inventario", "postura"),
                         help="eventos: lista eventos filtrados (por defecto). "
                              "salud: detecta problemas conocidos del equipo. "
                              "seguridad: detecta actividad sospechosa (como administrador). "
                              "reporte: genera un reporte HTML con todo lo anterior. "
                              "analizar: guarda los hallazgos y el resumen del equipo en JSON, sin los eventos, para unirlo con otros equipos. "
-                             "inventario: lista el software instalado (con --salida, a CSV o JSON).")
+                             "inventario: lista el software instalado (con --salida, a CSV o JSON). "
+                             "postura: revisa cómo está el equipo hoy (antivirus, cifrado, firewall, "
+                             "actualizaciones, cuentas...).")
     parser.add_argument("--log", nargs="+", default=None,
                         choices=["System", "Application", "Security", *CANALES], metavar="LOG",
                         help="Logs a revisar: System, Application, Security, Defender, Firewall, "
@@ -84,6 +86,9 @@ def crear_parser():
     parser.add_argument("--anonimizar", action="store_true",
                         help="Solo para 'analizar'. Ocultar usuarios, equipos e IPs para compartirlo "
                              "fuera de la empresa (un análisis anonimizado no se puede unir con otros).")
+    parser.add_argument("--postura", action="store_true",
+                        help="Solo para 'analizar'. Incluir la postura del equipo (antivirus, cifrado, "
+                             "firewall, actualizaciones, cuentas...).")
     parser.add_argument("--inventario", action="store_true",
                         help="Solo para 'analizar'. Incluir el software instalado en el equipo "
                              "(nombre, versión y editor).")
@@ -343,8 +348,12 @@ def comando_analizar(args, lector, desde):
     from padrino.windows.inventario import leer
     from padrino.nucleo.inventario import para_analisis
 
+    from padrino.nucleo import postura
+    from padrino.windows.postura import leer as leer_postura
+
     analisis = construir(**r, plataforma="windows", anonimizar=args.anonimizar,
-                         inventario=para_analisis(args, leer))
+                         inventario=para_analisis(args, leer),
+                         postura=postura.para_analisis(args, leer_postura))
     print(resumen_en_texto(analisis, guardar(analisis, args.salida)))
 
 
@@ -360,6 +369,11 @@ def main(argv=None):
     if args.comando == "inventario":       # no lee registros de eventos
         from padrino.windows.inventario import leer
         from padrino.nucleo.inventario import comando
+
+        return comando(args, leer, "windows")
+    if args.comando == "postura":          # tampoco: es el estado del equipo hoy
+        from padrino.nucleo.postura import comando
+        from padrino.windows.postura import leer
 
         return comando(args, leer, "windows")
     if args.dias is None:

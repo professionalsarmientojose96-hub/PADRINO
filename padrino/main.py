@@ -13,7 +13,7 @@ Cómo se decide la plataforma, en este orden:
   3. El sistema en el que corre.
 
 Uso:
-    padrino [eventos|salud|seguridad|reporte|analizar|inventario] [opciones de la plataforma]
+    padrino [eventos|salud|seguridad|reporte|analizar|inventario|postura] [opciones de la plataforma]
     python -m padrino ...                     (lo mismo, sin instalar el comando)
 
 Ejemplos:
@@ -21,6 +21,7 @@ Ejemplos:
     padrino reporte --abrir
     padrino analizar                                                      # JSON para la flota
     padrino inventario --salida salidas/inventario.csv                   # software instalado
+    padrino postura                                                       # cómo está el equipo hoy
     padrino reporte --desde-archivo datos/linux/eventos_ejemplo.json      # demo en cualquier sistema
     padrino --plataforma linux --help                                     # opciones de Linux
 """
@@ -37,7 +38,7 @@ AYUDA = f"""\
 PADRINO {__version__} — Platform Audit, Detection & Response for Infrastructure, Nodes & Operations
 Revisa los registros de Windows y de Linux y explica en español qué encontró.
 
-Uso: padrino [eventos|salud|seguridad|reporte|analizar|inventario] [--plataforma windows|linux] [opciones]
+Uso: padrino [eventos|salud|seguridad|reporte|analizar|inventario|postura] [--plataforma windows|linux] [opciones]
 
   eventos     lista eventos filtrados (por defecto)
   salud       problemas conocidos del equipo
@@ -45,6 +46,7 @@ Uso: padrino [eventos|salud|seguridad|reporte|analizar|inventario] [--plataforma
   reporte     reporte HTML con semáforo, gráficas y resumen ejecutivo
   analizar    hallazgos y resumen del equipo en JSON, sin los eventos (para unir varios equipos)
   inventario  software instalado: nombre, versión y editor (--salida a CSV o JSON)
+  postura     cómo está el equipo hoy: antivirus, cifrado, firewall, actualizaciones, cuentas
 
   --plataforma windows|linux   forzar la plataforma (si no, se detecta sola)
   --version                    mostrar la versión

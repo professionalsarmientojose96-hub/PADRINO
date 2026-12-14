@@ -135,6 +135,45 @@ válidos y no hace falta subir la versión del formato.
 (con BOM, para Excel) y con `--salida X.json` en un documento propio: `formato: "padrino-inventario"`,
 `version_formato: 1`, `padrino`, `generado`, `equipo`, `plataforma`, `fuente` y `programas`.
 
+## Postura del equipo (opcional)
+
+Solo con `padrino analizar --postura`: el análisis lleva además la llave `postura`, con el estado de
+seguridad del equipo **hoy** (los hallazgos dicen qué pasó; la postura, cómo está). Como el inventario,
+sin la opción la llave **no aparece** y el formato sigue en la versión 1.
+
+```json
+ "postura": {
+  "sistema": {"nombre": "Windows 11 Pro", "version": "24H2", "compilacion": "26100.2605",
+              "edicion": "Professional", "tipo": "Client"},
+  "revisiones": [
+   {"clave": "firewall", "titulo": "Firewall encendido", "estado": "riesgo", "gravedad": "alta",
+    "detalle": "apagado en el perfil público", "explicacion": "...", "recomendacion": "..."},
+   {"clave": "auditoria", "titulo": "Auditoría de seguridad activada", "estado": "sin_revisar",
+    "gravedad": null, "detalle": "se revisa como administrador", "explicacion": "...", "recomendacion": "..."}
+  ]
+ }
+```
+
+| Campo | Qué es |
+|---|---|
+| `sistema` | Exactamente `nombre`, `version`, `compilacion`, `edicion` y `tipo`, como texto. En Windows 11 el nombre se corrige por la compilación (el registro sigue diciendo "Windows 10") |
+| `revisiones[]` | Una por revisión, primero los riesgos (de alta a baja), luego lo que no se pudo revisar y al final lo que está bien |
+| `estado` | `riesgo`, `sin_revisar` o `bien`. Lo que no se pudo comprobar es `sin_revisar`, **nunca** `bien` |
+| `gravedad` | `alta`, `media` o `baja` solo en un `riesgo`; `null` en los demás |
+| `clave` | Una del catálogo de `padrino/nucleo/postura.py` (`antivirus`, `cifrado_disco`, `firewall`, `escritorio_remoto`, `smb1`, `uac`, `actualizaciones`, `administradores`, `cuentas_sin_uso`, `auditoria`...) |
+
+- **Windows**: el registro (firewall, Escritorio remoto, SMBv1, UAC; las directivas de grupo mandan
+  sobre el valor local) y una llamada a PowerShell (Defender, Centro de seguridad, última
+  actualización instalada, cuentas y administradores locales). Sin administrador no se revisan la
+  auditoría ni el cifrado por WMI; salen `sin_revisar`.
+- Es la postura del equipo donde corre `padrino`: con `--desde-archivo` no se toma.
+- Con `--anonimizar`, el detalle de `administradores` y `cuentas_sin_uso` no lleva los nombres de las
+  cuentas, y el de las demás pasa por el anonimizador.
+
+`padrino postura` muestra las revisiones sin hacer el análisis; con `--salida X.json` las guarda en un
+documento propio: `formato: "padrino-postura"`, `version_formato: 1`, `padrino`, `generado`,
+`plataforma`, `sistema` y `revisiones`.
+
 ## Qué nunca lleva
 
 - El mensaje de ningún evento, ni `datos` (campos crudos de Windows) ni `campos` (UID, PID y arranque
@@ -142,4 +181,5 @@ válidos y no hace falta subir la versión del formato.
 - Rutas, usuarios o IPs que no estén en los objetos de un hallazgo.
 - Del inventario: rutas de instalación, a qué usuario pertenece un programa ni correos de
   mantenedores.
+- De la postura: contraseñas, claves de recuperación de BitLocker ni el contenido de archivos.
 - Nada del equipo que lo lee (quien une la flota no agrega ni quita datos de un análisis).
