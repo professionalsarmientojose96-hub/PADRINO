@@ -421,8 +421,15 @@ como hallazgo. PADRINO, AWELA y AWELO se instalan y desinstalan limpios con su i
   anonimizar, la postura no lleva nombres de cuentas. Probado en tu Windows sin administrador:
   coincide con lo que da PowerShell aparte (firewall en los tres perfiles, RDP cerrado, UAC, la
   actualización del 3 de diciembre, protección contra alteraciones apagada). Cinco errores metidos a
-  propósito en la evaluación hacen fallar las pruebas. **Pendiente:** correrlo como administrador para
-  comprobar la lectura de `auditpol` y del cifrado por WMI.
+  propósito en la evaluación hacen fallar las pruebas.
+- **Error corregido (R.4):** como administrador, la auditoría decía que faltaba todo. Leía
+  `auditpol /r`, cuyo valor viene en el idioma de Windows, y supuse sin comprobarlo que en español
+  decía "Correcto"; dice "Aciertos y errores". Ahora se lee `auditpol /backup`, cuya última columna es
+  un número (0 a 3) que no cambia con el idioma; las pruebas usan la salida real de tu Windows. El
+  cifrado por WMI, como administrador, dice "apagado", que es lo esperado en un Windows Home.
+  Al corregirlo tronó: `Get-Content -Raw` de PowerShell 5.1 trae propiedades extra y `ConvertTo-Json`
+  lo manda como objeto, no como texto. Se lee con `[IO.File]::ReadAllText`, y `auditoria_de` ya no
+  truena si recibe algo que no es texto (la revisión queda sin revisar).
 
 ---
 

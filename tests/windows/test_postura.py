@@ -186,14 +186,21 @@ PC,System,Logon,{0CCE9215-69AE-11D9-BED3-505054503030},Success and Failure,
 PC,System,Process Creation,{0CCE922B-69AE-11D9-BED3-505054503030},No Auditing,
 PC,System,User Account Management,{0CCE9235-69AE-11D9-BED3-505054503030},Success,
 """
-CSV_ESPANOL = """Nombre de equipo,Destino de directiva,Subcategoría,GUID de subcategoría,Configuración de inclusión,Configuración de exclusión
-PC,Sistema,Inicio de sesión,{0CCE9215-69AE-11D9-BED3-505054503030},Correcto y error,
+# Copiados de un Windows 10 en español (2026-12-13), con el nombre del equipo cambiado
+CSV_ESPANOL = """Nombre de equipo, destino de directiva, subcategoría, GUID de subcategoría, configuración de inclusión, configuración de exclusión
+PC,Sistema,Inicio de sesión,{0CCE9215-69AE-11D9-BED3-505054503030},Aciertos y errores,
 PC,Sistema,Creación del proceso,{0CCE922B-69AE-11D9-BED3-505054503030},Sin auditoría,
-PC,Sistema,Administración de cuentas de usuario,{0CCE9235-69AE-11D9-BED3-505054503030},Correcto,
+PC,Sistema,Administración de cuentas de usuario,{0CCE9235-69AE-11D9-BED3-505054503030},Aciertos,
+"""
+# /backup: lo que usa recolectar; el último campo es el valor como número
+CSV_BACKUP = """Machine Name,Policy Target,Subcategory,Subcategory GUID,Inclusion Setting,Exclusion Setting,Setting Value
+PC,Sistema,Inicio de sesión,{0CCE9215-69AE-11D9-BED3-505054503030},Aciertos y errores,,3
+PC,Sistema,Creación del proceso,{0CCE922B-69AE-11D9-BED3-505054503030},Sin auditoría,,0
+PC,Sistema,Administración de cuentas de usuario,{0CCE9235-69AE-11D9-BED3-505054503030},Aciertos,,1
 """
 
 
-@pytest.mark.parametrize("texto", [CSV_INGLES, CSV_ESPANOL], ids=["ingles", "espanol"])
+@pytest.mark.parametrize("texto", [CSV_INGLES, CSV_ESPANOL, CSV_BACKUP], ids=["ingles", "espanol", "backup"])
 def test_auditoria_de_lee_auditpol_en_ingles_y_espanol(texto):
     assert p.auditoria_de(texto) == {
         "{0CCE9215-69AE-11D9-BED3-505054503030}": (True, True),
@@ -241,3 +248,14 @@ def test_recolectar_usa_la_directiva_de_grupo_antes_que_el_valor_local():
     postura = validar(p.evaluar(hechos, HOY))     # sin PowerShell: todo lo suyo sin revisar
     sin_revisar = {r["clave"] for r in postura["revisiones"] if r["estado"] == "sin_revisar"}
     assert {"antivirus", "actualizaciones", "administradores", "cuentas_sin_uso", "auditoria"} <= sin_revisar
+
+
+def test_en_backup_manda_el_numero_aunque_el_texto_diga_otra_cosa():
+    """El número no depende del idioma: un texto desconocido no lo cambia."""
+    texto = "PC,System,Logon,{0CCE9215-69AE-11D9-BED3-505054503030},Erfolg und Fehler,,2\n"
+    assert p.auditoria_de(texto) == {"{0CCE9215-69AE-11D9-BED3-505054503030}": (False, True)}
+
+
+def test_auditoria_de_algo_que_no_es_texto_es_none():
+    """PowerShell 5.1 puede mandar un objeto en lugar del texto: no debe tronar la postura."""
+    assert p.auditoria_de({"value": "PC,...", "PSPath": r"C:\x.csv"}) is None

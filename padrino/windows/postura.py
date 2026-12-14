@@ -69,7 +69,12 @@ if ($ADMIN) {
   try { $vol = Get-CimInstance -Namespace root/cimv2/security/microsoftvolumeencryption -ClassName Win32_EncryptableVolume |
           Where-Object DriveLetter -eq $env:SystemDrive | Select-Object -First 1
         $r.bitlocker_wmi = if ($vol) { [int]$vol.ProtectionStatus } else { $null } } catch { $r.bitlocker_wmi = $null }
-  try { $r.auditpol = (auditpol /get /category:* /r) -join "`n" } catch { $r.auditpol = $null }
+  # /backup trae al final el valor como número (0-3), igual en cualquier idioma de Windows
+  try { $f = Join-Path $env:TEMP ("padrino_auditoria_" + [guid]::NewGuid() + ".csv")
+        auditpol /backup /file:$f | Out-Null
+        # ReadAllText y no Get-Content: en PowerShell 5.1 este trae propiedades extra y
+        # ConvertTo-Json lo vuelve un objeto en lugar de texto
+        $r.auditpol = [IO.File]::ReadAllText($f); Remove-Item $f } catch { $r.auditpol = $null }
 }
 $r | ConvertTo-Json -Depth 4 -Compress
 """
@@ -167,26 +172,36 @@ def recolectar(registro=None, powershell=None, admin=None):
 # ---------------------------------------------------------------------------
 
 _GUID = re.compile(r"^\{[0-9A-F-]{36}\}$", re.I)
-_EXITO = re.compile(r"success|correct", re.I)       # "Success", "Correcto"
-_ERROR = re.compile(r"failure|error", re.I)         # "Failure", "Error"
+# Solo para el formato /r, que trae el valor en texto y en el idioma de Windows
+_EXITO = re.compile(r"success|acierto", re.I)       # "Success", "Aciertos"
+_ERROR = re.compile(r"failure|error", re.I)         # "Failure", "Errores"
 
 
 def auditoria_de(texto):
-    """{GUID en mayúsculas: (éxito, error)} de `auditpol /get /category:* /r`, o None.
+    """{GUID en mayúsculas: (éxito, error)} de la salida de auditpol, o None.
 
-    El formato /r es CSV. La columna del GUID se reconoce por su forma; la del valor, por
-    ser la siguiente ("Inclusion Setting"), que viene en el idioma de Windows: se aceptan
-    inglés y español. Si no se reconoce, None (la revisión queda sin revisar).
+    Lee los dos CSV de auditpol; la columna del GUID se reconoce por su forma:
+    - `/backup` (el que usa recolectar): la última columna, "Setting Value", es un número
+      (0 nada, 1 aciertos, 2 errores, 3 los dos) que no cambia con el idioma.
+    - `/get ... /r`: la columna siguiente al GUID trae el texto en el idioma de Windows
+      ("Aciertos y errores", "Success and Failure"); se aceptan inglés y español.
+    Comprobado con la salida real de un Windows 10 en español. Si no se reconoce, None
+    (la revisión queda sin revisar).
     """
-    if not texto:
+    if not texto or not isinstance(texto, str):
         return None
     resultado = {}
     for fila in csv.reader(io.StringIO(texto)):
         celdas = [c.strip() for c in fila]
         for i, celda in enumerate(celdas[:-1]):
             if _GUID.match(celda):
-                valor = celdas[i + 1]
-                resultado[celda.upper()] = (bool(_EXITO.search(valor)), bool(_ERROR.search(valor)))
+                ultima = celdas[-1]
+                if ultima.isdigit() and len(celdas) >= i + 4:      # /backup
+                    numero = int(ultima)
+                    resultado[celda.upper()] = (bool(numero & 1), bool(numero & 2))
+                else:                                               # /r
+                    valor = celdas[i + 1]
+                    resultado[celda.upper()] = (bool(_EXITO.search(valor)), bool(_ERROR.search(valor)))
                 break
     return resultado or None
 
