@@ -362,7 +362,60 @@ el de tu Ubuntu (WSL) se unen en un reporte sin correlaciones falsas.
 
 ---
 
-## Fase 3 — Agente y servidor central (PADRINO 0.3)
+## Fase R — Robustecer: un equipo a fondo (PADRINO 0.3)
+
+**Meta:** que PADRINO responda lo que de verdad le preocupa al dueño de una PyME: el ransomware, perder
+los datos, el exempleado que sigue entrando y tener con qué demostrar que el equipo está cuidado. Hasta
+la 0.2 todo sale de los registros de eventos; esta fase agrega el **estado** del equipo (la postura) y
+lee los canales de Windows que la API antigua no ve. Va antes del servidor porque todo funciona con
+archivos y no depende de las entrevistas.
+
+Decidido el 2026-12-13: las mejoras van solo en PADRINO; AWELA y AWELO siguen como LTS y reciben solo
+su instalador (4.0.2).
+
+| # | Tarea | Repo | Commit sugerido |
+|---|---|---|---|
+| R.1 | Lector de canales modernos de Windows (`EvtQuery`): `Microsoft-Windows-Windows Defender/Operational` y el del Firewall, que se leen sin administrador. La API de hoy (`OpenEventLog`) solo abre System, Application y Security | Core | `[JSC:ADD] Lector de canales modernos de Windows` |
+| R.2 | Reglas de Defender: amenaza detectada (1116) y si se limpió (1117), protección en tiempo real o análisis apagados (5001, 5010, 5012), firmas que no se actualizan (2001, 2004) | Core | `[JSC:ADD] Reglas de Microsoft Defender` |
+| R.3 | Señales previas a un ransomware: política de auditoría cambiada (4719), tarea programada creada (4698), y borrado de copias de seguridad de Windows (`vssadmin`, `wbadmin`, `bcdedit`) cuando la auditoría de procesos con línea de comandos (4688) o el registro de PowerShell (4104) lo dejan ver. Cada Event ID se comprueba contra la documentación de Microsoft antes de usarlo | Core | `[JSC:ADD] Señales previas a un ransomware` |
+| R.4 | `padrino postura` en Windows: antivirus (activo, tiempo real, antigüedad de firmas, protección contra alteraciones), cifrado del disco, firewall por perfil, Escritorio remoto, SMBv1, última actualización instalada, administradores locales, cuentas activas sin contraseña o sin usarse en 30 días, auditoría y versión del sistema. Lo que no se puede revisar sin administrador sale como "sin revisar", nunca como "bien" | Core | `[JSC:ADD] Postura del equipo en Windows` |
+| R.5 | `padrino postura` en Linux: firewall (ufw, firewalld o nftables), actualizaciones automáticas, última actualización, reinicio pendiente, SSH (root y contraseñas), miembros de sudo/wheel, cifrado del disco, cuentas sin usarse y versión del sistema | Core | `[JSC:ADD] Postura del equipo en Linux` |
+| R.6 | Programas de acceso remoto en el inventario (AnyDesk, TeamViewer, RustDesk, UltraViewer, ScreenConnect…): una revisión de la postura, porque son la puerta de los fraudes de "soporte técnico" | Core | `[JSC:ADD] Programas de acceso remoto en la postura` |
+| R.7 | Fuera de horario: `--horario 8-19 --dias L-V` marca los inicios remotos, cuentas creadas y administradores agregados fuera del horario de la empresa | Core | `[JSC:ADD] Actividad fuera de horario` |
+| R.8 | Respaldos: `--respaldo RUTA` revisa qué tan viejo es el archivo más reciente de la carpeta de respaldos (un NAS, un disco USB) y las fallas de Copias de seguridad de Windows Server | Core | `[JSC:ADD] Revisión de respaldos` |
+| R.9 | "Qué hacer": pasos concretos para el técnico en cada hallazgo y en cada revisión de la postura | Core | `[JSC:ADD] Pasos de qué hacer en cada hallazgo` |
+| R.10 | La postura dentro del análisis (llave opcional `postura`, como `inventario`), en el semáforo y en el reporte HTML | Core | `[JSC:ADD] Postura en el análisis y el reporte` |
+| R.11 | Instalador de Windows (Inno Setup + Python embebible: el equipo no necesita tener Python) y `.deb` para Linux, con desinstalador, modo silencioso, análisis diario opcional y sumas SHA-256 | Core | `[JSC:ADD] Instaladores de PADRINO` |
+| R.12 | Fin de soporte: tabla curada (con la fuente de cada fecha) de sistemas y programas comunes; con la postura y el inventario, cada equipo sale con su fecha, y "sin soporte" solo si además no recibe actualizaciones | Pro | `[JSC:ADD] Fin de soporte de sistemas y programas` |
+| R.13 | Programas autorizados por la empresa y programas que solo aparecen en un equipo | Pro | `[JSC:ADD] Programas autorizados y fuera de lo común` |
+| R.14 | Bajas: la misma cuenta sin usarse en varios equipos; equipos sin respaldo o con respaldo viejo | Pro | `[JSC:ADD] Cuentas y respaldos en la flota` |
+| R.15 | Reporte mensual para la dirección, con la marca del proveedor de TI, en HTML y PDF (con el navegador del equipo, sin dependencias nuevas) | Pro | `[JSC:ADD] Reporte mensual con marca del proveedor` |
+| R.16 | Alertas por correo y Telegram de lo grave y lo que cruza equipos, sin repetir, para correr con una tarea programada | Pro | `[JSC:ADD] Alertas por correo y Telegram` |
+| R.17 | Equivalencia de cada revisión con las salvaguardas de CIS Controls v8 (IG1). Antes: revisar su licencia (CC BY-NC-ND) y citar solo los números | Pro | `[JSC:ADD] Equivalencia con CIS Controls IG1` |
+
+**Listo cuando:** en tu Windows (sin y con administrador) y en tu Ubuntu (WSL), `padrino postura` da un
+resultado que coincide con lo que se revisa a mano. La detección que Defender guarda en el equipo sale
+como hallazgo. PADRINO, AWELA y AWELO se instalan y desinstalan limpios con su instalador.
+
+- R.1: `padrino/windows/canales.py` lee Defender, Firewall y PowerShell con `EvtQuery` (el XML se
+  convierte en evento con `de_xml`, que es puro y se prueba sin Windows). Los eventos traen `datos` en
+  su orden y `campos` por nombre; la hora UTC del canal se pasa a hora local, como los logs clásicos.
+  Defender entra por defecto en `seguridad`, `reporte` y `analizar`. Se lee sin administrador.
+- R.2 y R.3: 8 reglas nuevas, solo de Windows. Los Event IDs se comprobaron en la documentación de
+  Microsoft (Defender, 4719, 4698, 4688); los nombres de campo, en un evento real del equipo. No se
+  usa el 2003 del Firewall ni el 4104 de PowerShell: la documentación no confirma qué significan o
+  cuándo se registran. `copias_borradas` reporta el comando genérico (`vssadmin delete shadows`),
+  nunca la línea completa, que puede traer rutas y usuarios.
+- Probado de verdad en tu Windows sin administrador: sale la detección de Defender que hay en el
+  equipo (1 en el año) y 11 fallas de actualización de firmas, los mismos números que cuenta
+  PowerShell aparte. 4719, 4698 y 4688 están en Security: se prueban con eventos sintéticos.
+- Las pruebas de equivalencia usan ahora una copia congelada de los ejemplos de la 0.2
+  (`tests/equivalencia/ejemplo_*_lts.json`), porque el ejemplo de Windows ya trae la historia de
+  Defender y del ataque; las reglas nuevas se declaran en `REGLAS_NUEVAS`.
+
+---
+
+## Fase 3 — Agente y servidor central (PADRINO 0.4)
 
 **Meta:** que cada equipo mande su análisis solo, todos los días, a un servidor que guarda la historia.
 
@@ -380,7 +433,7 @@ detener el agente de uno, el servidor lo marca como "sin reportar".
 
 ---
 
-## Fase 4 — Panel, alertas y reportes programados (PADRINO 0.4)
+## Fase 4 — Panel, alertas y reportes programados (PADRINO 0.5)
 
 **Meta:** que TI y la dirección vean el estado de todo sin abrir una terminal. Toda esta fase es **Pro**.
 
@@ -399,7 +452,7 @@ cuenta de prueba, aparece en el panel y queda en la bitácora.
 
 ---
 
-## Fase 5 — Móviles (PADRINO 0.5)
+## Fase 5 — Móviles (PADRINO 0.6)
 
 El detalle y el porqué están en la
 [fase 5 del plan de AWELO](https://github.com/professionalsarmientojose96-hub/AWELO/blob/main/PLAN_DE_MEJORA.md#fase-5--puente-a-padrino-futuro-fuera-de-este-plan-awela-y-awelo-quedan-lts).
@@ -466,6 +519,7 @@ y la demo muestra teléfonos sintéticos junto a los equipos.
 | 0 | Dos repos, código copiado, CI | Core + Pro | 1 sesión |
 | 1 | Núcleo común + equivalencia + demo | Core | 2–3 sesiones |
 | 2 | Varios equipos sin servidor + correlación | Pro (y exportación en Core) | 2 sesiones |
+| R | Postura, Defender, ransomware, respaldos, instaladores; fin de soporte, alertas y reporte mensual | Core + Pro | 6–8 sesiones |
 | 3 | Agente y servidor central | Core (agente) + Pro (servidor) | 3–4 sesiones |
 | 4 | Panel, usuarios, bitácora, alertas, retención | Pro | 3–4 sesiones |
 | 5 | Móviles (adb y MDM) | Core (adb) + Pro (MDM) | 2–3 sesiones |
