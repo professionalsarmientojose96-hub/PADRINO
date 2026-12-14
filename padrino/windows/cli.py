@@ -29,6 +29,7 @@ ETIQUETA_GRAVEDAD = {"alta": "ALTA ", "media": "MEDIA", "baja": "BAJA "}
 
 
 def crear_parser():
+    from padrino.windows.canales import CANALES
     from padrino.windows.exportar import FORMATOS
     from padrino.windows.filtros import NIVELES_VALIDOS
 
@@ -46,10 +47,11 @@ def crear_parser():
                              "analizar: guarda los hallazgos y el resumen del equipo en JSON, sin los eventos, para unirlo con otros equipos. "
                              "inventario: lista el software instalado (con --salida, a CSV o JSON).")
     parser.add_argument("--log", nargs="+", default=None,
-                        choices=["System", "Application", "Security"], metavar="LOG",
-                        help="Logs a revisar: System, Application, Security "
-                             "(eventos y reporte: los tres; salud: System y Application; "
-                             "seguridad: Security y System).")
+                        choices=["System", "Application", "Security", *CANALES], metavar="LOG",
+                        help="Logs a revisar: System, Application, Security, Defender, Firewall, "
+                             "PowerShell (eventos: los tres primeros; reporte y analizar: esos y "
+                             "Defender; salud: System y Application; seguridad: Security, System "
+                             "y Defender).")
     parser.add_argument("--nivel", nargs="+", default=["error"], choices=NIVELES_VALIDOS,
                         metavar="NIVEL",
                         help=f"Solo para 'eventos'. Niveles: {', '.join(NIVELES_VALIDOS)} "
@@ -269,7 +271,7 @@ AVISO_SIN_ADMIN = """\
 def comando_seguridad(args, lector, desde):
     from padrino.windows.reglas.seguridad import REGLAS_SEGURIDAD
 
-    logs = args.log or ["Security", "System"]
+    logs = args.log or ["Security", "System", "Defender"]
     logs = quitar_security_sin_admin(args, lector, logs)
     diagnosticar(args, lector, desde, "Seguridad", REGLAS_SEGURIDAD, logs)
 
@@ -293,7 +295,8 @@ def leer_y_evaluar(args, lector, desde, titulo):
     from padrino.windows.reglas.salud import REGLAS_SALUD
     from padrino.windows.reglas.seguridad import REGLAS_SEGURIDAD
 
-    logs = quitar_security_sin_admin(args, lector, args.log or ["System", "Application", "Security"])
+    logs = quitar_security_sin_admin(args, lector,
+                                     args.log or ["System", "Application", "Security", "Defender"])
     print(f"PADRINO · {titulo}...")
     leidos = leer_logs(lector, logs, args.maximo or 20000, desde, args.servidor)
     eventos = [e for lista in leidos.values() if lista for e in lista]

@@ -52,9 +52,9 @@ def generar(carpeta_awela, carpeta_awelo):
                     extras_salud=apagados_inesperados)
 
     referencias = {
-        "awela": {"ejemplo": awela(RAIZ / "datos" / "windows" / "eventos_ejemplo.json"),
+        "awela": {"ejemplo": awela(AQUI / "ejemplo_windows_lts.json"),
                   "casos_limite": awela(AQUI / "casos_limite_windows.json")},
-        "awelo": {"ejemplo": awelo(RAIZ / "datos" / "linux" / "eventos_ejemplo.json"),
+        "awelo": {"ejemplo": awelo(AQUI / "ejemplo_linux_lts.json"),
                   "casos_limite": awelo(AQUI / "casos_limite_linux.json")},
     }
     for nombre, datos in referencias.items():

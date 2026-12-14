@@ -155,14 +155,30 @@ def test_desde_json_rechaza_lo_que_no_es_lista():
 # --- Equivalencia con los cargadores de AWELA y AWELO -----------------------
 
 def test_ejemplo_de_windows_igual_que_awela():
-    """Cada evento de ejemplo convertido conserva los valores que da el cargador de AWELA."""
-    crudos = json.loads(EJEMPLO_WINDOWS.read_text(encoding="utf-8-sig"))
+    """Cada evento de ejemplo convertido conserva los valores que da el cargador de AWELA.
+
+    Con el ejemplo que vio AWELA (la copia congelada): el de datos/ ya trae eventos de
+    Defender, con `campos`, que AWELA no conoce.
+    """
+    lts = Path(__file__).resolve().parents[1] / "equivalencia" / "ejemplo_windows_lts.json"
+    crudos = json.loads(lts.read_text(encoding="utf-8-sig"))
     unicos = ev.desde_json(crudos, plataforma="windows")
-    de_awela = cargar_windows(EJEMPLO_WINDOWS)
+    de_awela = cargar_windows(lts)
     assert len(unicos) == len(de_awela) == len(crudos)
     for u, a in zip(unicos, de_awela):
         assert {k: u[k] for k in a} == a
         assert u["plataforma"] == "windows" and u["campos"] == {}
+
+
+def test_los_eventos_de_defender_conservan_sus_campos_por_nombre():
+    """Los dos cargadores dejan `campos` (los canales modernos); las reglas los usan."""
+    crudos = json.loads(EJEMPLO_WINDOWS.read_text(encoding="utf-8-sig"))
+    de_defender = [e for e in crudos if e["log"] == "Defender" and e.get("campos")]
+    assert de_defender
+    for cargados in (ev.desde_json(de_defender, plataforma="windows"),
+                     [e for e in cargar_windows(EJEMPLO_WINDOWS) if e.get("campos")]):
+        assert {e["campos"]["Threat Name"] for e in cargados} == {"Trojan:Win32/Ejemplo.A",
+                                                                   "PUA:Win32/Ejemplo.B"}
 
 
 def test_ejemplo_de_linux_igual_que_awelo():

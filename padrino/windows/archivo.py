@@ -34,6 +34,8 @@ def cargar_eventos(ruta):
             "equipo": e.get("equipo", ""),
             "mensaje": e.get("mensaje") or "",
             "datos": list(e.get("datos") or []),
+            # Los canales modernos (Defender...) traen también los datos por nombre
+            **({"campos": dict(e["campos"])} if isinstance(e.get("campos"), dict) else {}),
         })
     eventos.sort(key=lambda e: e["fecha"], reverse=True)
     return eventos

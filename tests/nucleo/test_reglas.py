@@ -62,7 +62,7 @@ def test_juntas_dan_lo_mismo_que_por_separado():
                     **_resumen(motor.evaluar(linux, REGLAS_LINUX))}
     juntas = _resumen(motor.evaluar(windows + linux, TODAS))
     assert juntas == por_separado
-    assert len(juntas) == 21 + 23
+    assert len(juntas) == 21 + 8 + 23   # 8 de Windows nuevas en la 0.3
 
 
 def test_juntas_con_el_formato_unico():

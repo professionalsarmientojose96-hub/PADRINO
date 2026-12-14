@@ -31,7 +31,7 @@ def test_cada_entrada_tiene_exactamente_una_regla_por_plataforma():
 
 
 def test_cuantas_reglas_hay():
-    assert len(SALUD_WINDOWS) + len(SEGURIDAD_WINDOWS) == 21
+    assert len(SALUD_WINDOWS) + len(SEGURIDAD_WINDOWS) == 21 + 8   # 0.3: Defender y ransomware
     assert len(SALUD_LINUX) + len(SEGURIDAD_LINUX) == 24
     compartidas = [e.clave for e in catalogo.CATALOGO.values() if len(e.plataformas) == 2]
     assert len(compartidas) == 13

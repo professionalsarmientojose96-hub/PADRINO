@@ -14,7 +14,7 @@ def test_cargar_eventos_convierte_fechas_y_ordena(eventos_ejemplo):
     assert all(isinstance(e["fecha"], datetime) for e in eventos_ejemplo)
     fechas = [e["fecha"] for e in eventos_ejemplo]
     assert fechas == sorted(fechas, reverse=True)
-    assert {e["log"] for e in eventos_ejemplo} == {"System", "Application", "Security"}
+    assert {e["log"] for e in eventos_ejemplo} == {"System", "Application", "Security", "Defender"}
 
 
 def test_cargar_eventos_rechaza_algo_que_no_es_lista(tmp_path):

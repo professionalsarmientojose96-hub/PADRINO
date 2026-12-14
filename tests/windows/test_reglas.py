@@ -100,3 +100,40 @@ def test_grupo_administradores_solo_ese_grupo():
 def test_sin_datos_crudos_las_reglas_condicionales_no_disparan():
     # Una exportación no trae "datos": el 4624 no puede confirmarse como remoto
     assert evaluar([evento(4624, AUDITORIA, log="Security")], REGLAS_SEGURIDAD) == []
+
+
+# --- Señales previas a un ransomware (R.3) ----------------------------------
+
+@pytest.mark.parametrize("linea, esperado", [
+    ("cmd.exe /c vssadmin.exe Delete Shadows /all /quiet", "vssadmin delete shadows"),
+    (r'"C:\Windows\System32\vssadmin.exe" delete shadows /all', "vssadmin delete shadows"),
+    ("vssadmin resize shadowstorage /for=c: /on=c: /maxsize=401MB", "vssadmin resize shadowstorage"),
+    ("wmic shadowcopy delete", "wmic shadowcopy delete"),
+    (r"C:\Windows\System32\wbadmin.exe delete backup -keepVersions:0", "wbadmin delete"),
+    ("wbadmin DELETE CATALOG -quiet", "wbadmin delete"),
+    ("bcdedit /set {default} recoveryenabled No", "bcdedit recoveryenabled no"),
+    ("powershell Get-WmiObject Win32_Shadowcopy | ForEach-Object {$_.Delete();}",
+     "Win32_ShadowCopy (borrado)"),
+    # No borran nada, o solo mencionan el programa en una ruta
+    ("vssadmin list shadows", ""),
+    (r"notepad.exe C:\vssadmin\delete shadows.txt", ""),
+    (r"C:\Windows\System32\vssadmin.exe", ""),
+    ("bcdedit /enum", ""),
+])
+def test_reconoce_los_comandos_que_borran_copias(linea, esperado):
+    from padrino.windows.reglas.seguridad import comando_que_borra_copias
+
+    assert comando_que_borra_copias({"datos": [], "campos": {"CommandLine": linea}}) == esperado
+    assert comando_que_borra_copias({"datos": [""] * 8 + [linea]}) == esperado   # por posición
+
+
+def test_copias_borradas_reporta_el_comando_generico_no_la_linea():
+    d = [""] * 8 + [r"vssadmin delete shadows /all /quiet & C:\Users\ana\cifrar.exe"]
+    [h] = evaluar([evento(4688, AUDITORIA, log="Security", datos=d)], REGLAS_SEGURIDAD)
+    assert h.regla.clave == "copias_borradas" and h.gravedad == "alta"
+    assert h.por_objeto == {"vssadmin delete shadows": 1}   # ni la ruta ni el usuario
+
+
+def test_un_4688_normal_no_es_hallazgo():
+    d = [""] * 8 + ["notepad.exe"]
+    assert evaluar([evento(4688, AUDITORIA, log="Security", datos=d)], REGLAS_SEGURIDAD) == []

@@ -35,10 +35,21 @@ CAMBIOS_INTENCIONALES = {
     "awelo": {},
 }
 
+# Reglas que las LTS no tienen (PADRINO 0.3, fase R). Con los ejemplos congelados no se
+# disparan, así que el resto de la comparación sigue igual de estricta.
+REGLAS_NUEVAS = {
+    "windows": {"amenaza_detectada", "amenaza_sin_eliminar", "antivirus_apagado",
+                "antivirus_alterado", "antivirus_sin_actualizar", "auditoria_cambiada",
+                "tarea_creada", "copias_borradas"},
+    "linux": set(),
+}
+
 ARCHIVOS = {
-    ("awela", "ejemplo"): DATOS / "windows" / "eventos_ejemplo.json",
+    # Copias congeladas de los ejemplos de la 0.2, sobre los que se generaron las referencias:
+    # los ejemplos de datos/ crecen con las reglas nuevas y ya no son lo que vieron las LTS.
+    ("awela", "ejemplo"): AQUI / "ejemplo_windows_lts.json",
     ("awela", "casos_limite"): AQUI / "casos_limite_windows.json",
-    ("awelo", "ejemplo"): DATOS / "linux" / "eventos_ejemplo.json",
+    ("awelo", "ejemplo"): AQUI / "ejemplo_linux_lts.json",
     ("awelo", "casos_limite"): AQUI / "casos_limite_linux.json",
 }
 
@@ -97,8 +108,19 @@ def test_las_referencias_cubren_todas_las_reglas():
     awela, awelo = _referencia("awela"), _referencia("awelo")
     probadas_windows = {h["clave"] for h in awela["salud"] + awela["seguridad"]}
     probadas_linux = {h["clave"] for h in awelo["salud"] + awelo["seguridad"]}
-    assert probadas_windows == {r.clave for r in SALUD_WINDOWS + SEGURIDAD_WINDOWS}
-    assert probadas_linux == {r.clave for r in SALUD_LINUX + SEGURIDAD_LINUX}
+    assert probadas_windows == {r.clave for r in SALUD_WINDOWS + SEGURIDAD_WINDOWS} - REGLAS_NUEVAS["windows"]
+    assert probadas_linux == {r.clave for r in SALUD_LINUX + SEGURIDAD_LINUX} - REGLAS_NUEVAS["linux"]
+
+
+def test_las_reglas_nuevas_existen_y_no_estan_en_las_lts():
+    """Una clave en REGLAS_NUEVAS que no existe, o que sí estaba en las LTS, es un error."""
+    awela, awelo = _referencia("awela"), _referencia("awelo")
+    lts = {"windows": {h["clave"] for h in awela["salud"] + awela["seguridad"]},
+           "linux": {h["clave"] for h in awelo["salud"] + awelo["seguridad"]}}
+    reglas = {"windows": {r.clave for r in SALUD_WINDOWS + SEGURIDAD_WINDOWS},
+              "linux": {r.clave for r in SALUD_LINUX + SEGURIDAD_LINUX}}
+    for plataforma, nuevas in REGLAS_NUEVAS.items():
+        assert nuevas <= reglas[plataforma] and not nuevas & lts[plataforma], plataforma
 
 
 def test_hay_rafagas_y_objetos_en_las_referencias():

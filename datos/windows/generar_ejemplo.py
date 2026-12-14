@@ -35,11 +35,30 @@ def momento(dia=None, hora=None):
     return base.replace(hour=hora, minute=rnd.randrange(60), second=rnd.randrange(60))
 
 
-def agregar(fecha, log, nivel, fuente, event_id, mensaje, datos=()):
-    eventos.append({
+def agregar(fecha, log, nivel, fuente, event_id, mensaje, datos=(), campos=None):
+    evento = {
         "fecha": fecha.isoformat(), "log": log, "nivel": nivel, "fuente": fuente,
         "event_id": event_id, "equipo": EQUIPO, "mensaje": mensaje, "datos": list(datos),
-    })
+    }
+    if campos:   # canales modernos (Defender): los datos también por nombre
+        evento["campos"] = dict(campos)
+    eventos.append(evento)
+
+
+DEFENDER = "Microsoft-Windows-Windows Defender"
+
+
+def defender(fecha, event_id, nivel, mensaje, amenaza=None, accion=None):
+    """Evento del canal Defender/Operational. La amenaza va en "Threat Name" (posición 7)."""
+    campos = {}
+    if amenaza:
+        campos = {"Product Name": "Antivirus de Microsoft Defender", "Product Version": "4.18.26080.4",
+                  "Detection ID": "{00000000-0000-0000-0000-000000000001}",
+                  "Detection Time": fecha.isoformat(), "Unused": "", "Unused2": "",
+                  "Threat ID": "2147000001", "Threat Name": amenaza, "Severity Name": "Grave"}
+        if accion:
+            campos["Action Name"] = accion
+    agregar(fecha, "Defender", nivel, DEFENDER, event_id, mensaje, list(campos.values()), campos)
 
 
 def fallo_sesion(fecha, cuenta, ip):
@@ -171,6 +190,43 @@ agregar(f + timedelta(minutes=6), "System", "info", "Service Control Manager", 7
         "Se instaló un servicio en el sistema. Nombre del servicio: WinSvcHelper",
         ["WinSvcHelper", r"C:\Users\Public\svc.exe", "servicio en modo usuario",
          "inicio automático", "LocalSystem"])
+# Microsoft Defender: una amenaza de una memoria USB, en cuarentena; un programa no deseado
+# que no pudo eliminar, y una actualización de firmas que falla dos veces (sin internet)
+f_usb = momento(4, 12)
+defender(f_usb, 1116, "advertencia", "Antivirus de Microsoft Defender detectó malware u otro "
+         "software potencialmente no deseado.", "Trojan:Win32/Ejemplo.A")
+defender(f_usb + timedelta(seconds=30), 1117, "info", "Antivirus de Microsoft Defender realizó una "
+         "acción para proteger el sistema.", "Trojan:Win32/Ejemplo.A", "Cuarentena")
+f_pua = momento(17, 16)
+defender(f_pua, 1116, "advertencia", "Antivirus de Microsoft Defender detectó malware u otro "
+         "software potencialmente no deseado.", "PUA:Win32/Ejemplo.B")
+defender(f_pua + timedelta(seconds=20), 1118, "advertencia", "Antivirus de Microsoft Defender "
+         "intentó realizar una acción y falló (error no crítico).", "PUA:Win32/Ejemplo.B", "Quitar")
+for dia in (12, 13):
+    defender(momento(dia, 8), 2001, "error", "Antivirus de Microsoft Defender detectó un error al "
+             "intentar actualizar la inteligencia de seguridad.")
+# El atacante del 26 se queda: tarea programada, intenta apagar el antivirus (lo bloquea la
+# protección contra alteraciones), lo logra con la protección en tiempo real, cambia la
+# auditoría y borra las copias de seguridad de Windows antes de cifrar
+agregar(f + timedelta(minutes=8), "Security", "auditoria_exito", "Microsoft-Windows-Security-Auditing",
+        4698, "Se creó una tarea programada.",
+        ["S-1-5-21-1000-2000-3000-1005", "soporte2", EQUIPO, "0x3e7", r"\WinSvcHelperUpdate",
+         r"<Task><Actions><Exec><Command>C:\Users\Public\svc.exe</Command></Exec></Actions></Task>"])
+defender(f + timedelta(minutes=9), 5013, "info", "La protección contra alteraciones bloqueó un "
+         "cambio en el Antivirus de Microsoft Defender.")
+defender(f + timedelta(minutes=10), 5001, "advertencia", "La protección en tiempo real está "
+         "deshabilitada.")
+agregar(f + timedelta(minutes=11), "Security", "auditoria_exito", "Microsoft-Windows-Security-Auditing",
+        4719, "Se cambió la directiva de auditoría del sistema.",
+        ["S-1-5-21-1000-2000-3000-1005", "soporte2", EQUIPO, "0x3e7", "%%8277", "%%12290",
+         "{0cce922b-69ae-11d9-bed3-505054503030}", "%%8448"])
+for linea in ("vssadmin.exe Delete Shadows /All /Quiet", "bcdedit /set {default} recoveryenabled No"):
+    programa = linea.split()[0]
+    agregar(f + timedelta(minutes=12), "Security", "auditoria_exito",
+            "Microsoft-Windows-Security-Auditing", 4688, "Se creó un nuevo proceso.",
+            ["S-1-5-21-1000-2000-3000-1005", "soporte2", EQUIPO, "0x3e7", "0x1a2c",
+             "C:\\Windows\\System32\\" + (programa if programa.endswith(".exe") else programa + ".exe"),
+             "%%1936", "0x1f00", linea])
 # Y alguien borra el log de seguridad
 agregar(f + timedelta(minutes=15), "Security", "info", "Microsoft-Windows-Eventlog", 1102,
         "Se borró el registro de auditoría.")

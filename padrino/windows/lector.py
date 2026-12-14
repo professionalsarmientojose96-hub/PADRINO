@@ -17,7 +17,12 @@ import pywintypes
 import win32evtlog
 import win32evtlogutil
 
-LOGS_DISPONIBLES = ("System", "Application", "Security")
+from padrino.windows import canales
+from padrino.windows.canales import CANALES
+
+LOGS_CLASICOS = ("System", "Application", "Security")
+# Los clásicos con la API de siempre; Defender, Firewall y PowerShell con EvtQuery (canales.py)
+LOGS_DISPONIBLES = LOGS_CLASICOS + tuple(CANALES)
 
 # Tipo de evento de Windows → nombre en español
 NIVELES = {
@@ -58,7 +63,7 @@ def leer_eventos(log, maximo=1000, desde=None, servidor=None):
     `maximo` eventos, llegar a uno más antiguo que `desde` o acabar el log.
 
     Args:
-        log: "System", "Application" o "Security".
+        log: "System", "Application", "Security" o un canal moderno ("Defender"...).
         maximo: cuántos eventos como máximo.
         desde: datetime; si se da, se deja de leer al llegar a eventos más antiguos.
         servidor: nombre o IP de un equipo remoto; None = este equipo.
@@ -66,6 +71,10 @@ def leer_eventos(log, maximo=1000, desde=None, servidor=None):
     Raises:
         LogSinPermiso: si Windows niega el acceso al log.
     """
+    if log in CANALES:
+        if servidor:
+            raise ValueError(f"{log} solo se lee en este equipo, no en uno remoto")
+        return canales.leer(log, maximo=maximo, desde=desde, sin_permiso=LogSinPermiso)
     try:
         handle = win32evtlog.OpenEventLog(servidor, log)
     except pywintypes.error as e:

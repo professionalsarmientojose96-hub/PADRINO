@@ -81,6 +81,15 @@ _ENTRADAS = (
        windows="media", linux="media"),
     # --- Seguridad: solo Windows ---
     _e("cuenta_bloqueada", "Cuenta bloqueada", "seguridad", windows="media"),
+    # Microsoft Defender (canal Defender/Operational) y señales previas a un ransomware
+    _e("amenaza_detectada", "El antivirus detectó una amenaza", "seguridad", windows="media"),
+    _e("amenaza_sin_eliminar", "El antivirus no pudo eliminar una amenaza", "seguridad", windows="alta"),
+    _e("antivirus_apagado", "Antivirus o protección en tiempo real apagados", "seguridad", windows="alta"),
+    _e("antivirus_alterado", "Intento de cambiar el antivirus bloqueado", "seguridad", windows="media"),
+    _e("antivirus_sin_actualizar", "El antivirus no pudo actualizarse", "seguridad", windows="baja"),
+    _e("auditoria_cambiada", "Se cambió la política de auditoría", "seguridad", windows="media"),
+    _e("tarea_creada", "Tarea programada nueva", "seguridad", windows="media"),
+    _e("copias_borradas", "Borrado de copias de seguridad de Windows", "seguridad", windows="alta"),
     # --- Seguridad: solo Linux ---
     _e("inicio_root_remoto", "Inicio de sesión remoto como root", "seguridad", linux="alta"),
     _e("sudo_fallido", "Intentos fallidos de sudo", "seguridad", linux="media"),

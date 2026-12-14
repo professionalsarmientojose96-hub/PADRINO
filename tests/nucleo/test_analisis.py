@@ -76,7 +76,8 @@ def test_resumen_y_hallazgos_cuadran_con_los_eventos(par):
 
 
 @pytest.mark.parametrize("plataforma, esperado", [
-    ("windows", {"alta": 10, "media": 9, "baja": 2}),     # mismos números que la demo
+    # 0.3: +3 altas, +4 medias y +1 baja de Defender y de las señales de ransomware
+    ("windows", {"alta": 13, "media": 13, "baja": 3}),    # mismos números que la demo
     ("linux", {"alta": 11, "media": 10, "baja": 3}),
 ])
 def test_cuenta_por_gravedad_y_semaforo(plataforma, esperado):

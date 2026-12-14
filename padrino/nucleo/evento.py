@@ -37,7 +37,8 @@ CAMPOS = ("fecha", "plataforma", "equipo", "log", "nivel", "fuente",
 CAMPOS_PUBLICOS = CAMPOS[:-2]
 
 # Para adivinar la plataforma de eventos viejos que no la traen
-_LOGS_WINDOWS = {"system", "application", "security", "setup", "forwardedevents"}
+_LOGS_WINDOWS = {"system", "application", "security", "setup", "forwardedevents",
+                 "defender", "firewall", "powershell"}   # los tres últimos: padrino.windows.canales
 _LOGS_LINUX = {"journal", "auth", "syslog", "kern"}
 
 
