@@ -166,6 +166,11 @@ sin la opción la llave **no aparece** y el formato sigue en la versión 1.
   sobre el valor local) y una llamada a PowerShell (Defender, Centro de seguridad, última
   actualización instalada, cuentas y administradores locales). Sin administrador no se revisan la
   auditoría ni el cifrado por WMI; salen `sin_revisar`.
+- **Linux** (claves propias: `actualizaciones_automaticas`, `reinicio_pendiente`, `ssh_root`,
+  `ssh_contrasenas`): archivos de configuración y comandos de solo lectura (ufw, firewalld, apt o rpm,
+  `sshd_config` con sus `Include`, `/etc/group`, `lastlog`, `lsblk`). Como root se agregan las reglas
+  de nftables y la configuración efectiva de SSH (`sshd -T`). En WSL el firewall y el cifrado son los
+  de Windows: salen `sin_revisar`. `ssh_contrasenas` no aparece si no hay servidor SSH.
 - Es la postura del equipo donde corre `padrino`: con `--desde-archivo` no se toma.
 - Con `--anonimizar`, el detalle de `administradores` y `cuentas_sin_uso` no lleva los nombres de las
   cuentas, y el de las demás pasa por el anonimizador.

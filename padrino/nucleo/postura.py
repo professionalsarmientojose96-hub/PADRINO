@@ -33,7 +33,8 @@ class Revision:
     titulo: str
     gravedad: str          # la de un riesgo, salvo que la revisión diga otra
     explicacion: str       # por qué importa, en lenguaje sencillo
-    recomendacion: str     # qué hacer si está en riesgo
+    recomendacion: str     # qué hacer si está en riesgo (en Windows, o en las dos)
+    recomendacion_linux: str = ""   # si en Linux se hace distinto
 
 
 CATALOGO = {
@@ -61,12 +62,16 @@ CATALOGO = {
         "Si roban o pierden el equipo, un disco sin cifrar se lee conectándolo a otra computadora: "
         "documentos, contraseñas guardadas y correos.",
         "Activa BitLocker (Windows Pro o superior) o el Cifrado de dispositivo (Configuración > "
-        "Privacidad y seguridad), y guarda la clave de recuperación fuera del equipo."),
+        "Privacidad y seguridad), y guarda la clave de recuperación fuera del equipo.",
+        "El cifrado de disco (LUKS) se elige al instalar: en una laptop o un servidor con datos de "
+        "clientes, planea reinstalar con el disco cifrado o cifra al menos la partición de datos."),
     "firewall": Revision(
         "Firewall encendido", "alta",
         "El firewall bloquea las conexiones que llegan desde la red. Apagado, cualquier servicio "
         "del equipo queda expuesto, sobre todo en redes públicas.",
-        "Enciéndelo en Seguridad de Windows > Firewall y protección de red, en los tres perfiles."),
+        "Enciéndelo en Seguridad de Windows > Firewall y protección de red, en los tres perfiles.",
+        "Activa ufw (antes permite SSH: 'sudo ufw allow OpenSSH', luego 'sudo ufw enable') o "
+        "firewalld, y deja abiertos solo los puertos que usa el equipo."),
     "escritorio_remoto": Revision(
         "Escritorio remoto cerrado o protegido", "media",
         "El Escritorio remoto (RDP) es la entrada más usada por los ransomware en PyMEs, sobre "
@@ -85,23 +90,28 @@ CATALOGO = {
         "total del equipo, sin preguntar.",
         "Vuelve a activarlo en 'Cambiar configuración de Control de cuentas de usuario' y reinicia."),
     "actualizaciones": Revision(
-        "Actualizaciones de Windows recientes", "media",
+        "Actualizaciones recientes", "media",
         "Las actualizaciones corrigen fallas que los atacantes ya conocen. Un equipo que no se "
         "actualiza en meses queda expuesto a ataques automáticos.",
         "Abre Windows Update e instala lo pendiente. Si falla, anota el código de error y revisa "
-        "el espacio en disco."),
+        "el espacio en disco.",
+        "Corre 'sudo apt update && sudo apt upgrade' (o 'sudo dnf upgrade') y revisa por qué no se "
+        "está actualizando solo."),
     "administradores": Revision(
         "Pocos administradores", "media",
         "Cada cuenta de administrador puede apagar el antivirus o instalar cualquier cosa. Entre "
         "más haya, más puertas para un atacante.",
         "Deja como administradores solo las cuentas de soporte; el trabajo diario se hace con una "
-        "cuenta estándar."),
+        "cuenta estándar.",
+        "Deja en el grupo sudo (o wheel) solo las cuentas de soporte: 'sudo gpasswd -d CUENTA sudo'."),
     "cuentas_sin_uso": Revision(
         "Cuentas sin usarse", "media",
         "Una cuenta activa que nadie usa (un exempleado, un técnico de hace meses) sigue sirviendo "
         "para entrar, y nadie nota si alguien la usa.",
         "Desactiva las cuentas que nadie reconoce o que ya no se usan; bórralas cuando confirmes "
-        "que no hace falta nada de su perfil."),
+        "que no hace falta nada de su perfil.",
+        "Bloquea las cuentas que ya no se usan con 'sudo usermod -L CUENTA' y quítales sus llaves "
+        "de SSH (~/.ssh/authorized_keys)."),
     "auditoria": Revision(
         "Auditoría de seguridad activada", "media",
         "Sin auditoría, Windows no registra inicios de sesión, cuentas nuevas ni programas "
@@ -109,19 +119,51 @@ CATALOGO = {
         "Como administrador, activa con auditpol (o con directivas): inicio de sesión (correcto y "
         "error), creación de procesos con línea de comandos, administración de cuentas y de "
         "grupos, y otros eventos de acceso a objetos."),
+    # --- Linux ---
+    "actualizaciones_automaticas": Revision(
+        "Actualizaciones de seguridad automáticas", "baja",
+        "Sin actualizaciones automáticas, las correcciones de seguridad esperan a que alguien se "
+        "acuerde de instalarlas.",
+        "",
+        "En Debian y Ubuntu: 'sudo apt install unattended-upgrades' y 'sudo dpkg-reconfigure "
+        "unattended-upgrades'. En Fedora y RHEL: instala dnf-automatic y activa "
+        "'dnf-automatic-install.timer'."),
+    "reinicio_pendiente": Revision(
+        "Sin reinicio pendiente", "baja",
+        "Algunas actualizaciones (el kernel, bibliotecas del sistema) no protegen hasta reiniciar.",
+        "",
+        "Programa un reinicio en un horario sin uso; antes revisa qué servicios deben volver a "
+        "arrancar solos."),
+    "ssh_root": Revision(
+        "SSH sin entrada directa como root", "alta",
+        "Con SSH aceptando root con contraseña, un atacante solo tiene que adivinar una contraseña "
+        "para tener el equipo completo; los robots de internet lo intentan todo el día.",
+        "",
+        "En /etc/ssh/sshd_config pon 'PermitRootLogin no' (o 'prohibit-password'), entra con una "
+        "cuenta normal y sudo, y reinicia SSH ('sudo systemctl restart ssh')."),
+    "ssh_contrasenas": Revision(
+        "SSH con llaves en lugar de contraseñas", "media",
+        "Con contraseñas, SSH se puede atacar por fuerza bruta desde cualquier lugar; con llaves, "
+        "no hay nada que adivinar.",
+        "",
+        "Crea llaves para cada persona ('ssh-keygen', 'ssh-copy-id'), comprueba que entras con "
+        "ellas y luego pon 'PasswordAuthentication no' en /etc/ssh/sshd_config."),
 }
 
 _ORDEN = {("riesgo", g): i for i, g in enumerate(GRAVEDADES)}
 
 
-def revision(clave, estado, detalle="", gravedad=None):
+def revision(clave, estado, detalle="", gravedad=None, plataforma="windows"):
     """Una revisión con la forma del protocolo; textos y gravedad salen del catálogo."""
     if estado not in ESTADOS:
         raise ValueError(f"estado desconocido: {estado!r}")
     r = CATALOGO[clave]
+    recomendacion = (r.recomendacion_linux or r.recomendacion) if plataforma == "linux" else r.recomendacion
+    if not recomendacion:
+        raise ValueError(f"{clave}: el catálogo no tiene recomendación para {plataforma}")
     return {"clave": clave, "titulo": r.titulo, "estado": estado,
             "gravedad": (gravedad or r.gravedad) if estado == "riesgo" else None,
-            "detalle": detalle, "explicacion": r.explicacion, "recomendacion": r.recomendacion}
+            "detalle": detalle, "explicacion": r.explicacion, "recomendacion": recomendacion}
 
 
 def armar(sistema, revisiones):

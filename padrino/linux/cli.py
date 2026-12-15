@@ -57,14 +57,16 @@ def crear_parser():
         epilog="Para leer todo el journal: sudo, o el grupo adm / systemd-journal.",
     )
     parser.add_argument("comando", nargs="?", default="eventos",
-                        choices=("eventos", "salud", "seguridad", "reporte", "analizar", "inventario"),
+                        choices=("eventos", "salud", "seguridad", "reporte", "analizar", "inventario", "postura"),
                         help="eventos: lista eventos filtrados (por defecto). "
                              "salud: detecta problemas conocidos del equipo. "
                              "seguridad: detecta actividad sospechosa (con sudo o grupo adm). "
                              "reporte: genera un reporte HTML con todo lo anterior. "
                              "analizar: guarda los hallazgos y el resumen del equipo en JSON, "
                              "sin los eventos, para unirlo con otros equipos. "
-                             "inventario: lista el software instalado (con --salida, a CSV o JSON).")
+                             "inventario: lista el software instalado (con --salida, a CSV o JSON). "
+                             "postura: revisa cómo está el equipo hoy (firewall, actualizaciones, SSH, "
+                             "sudo, cuentas, cifrado).")
     parser.add_argument("--origen", choices=("auto", "journald", "archivos"), default="auto",
                         help="De dónde leer: journald (journalctl), archivos (/var/log) o "
                              "auto = journald si existe, si no los archivos (por defecto).")
@@ -103,6 +105,9 @@ def crear_parser():
     parser.add_argument("--anonimizar", action="store_true",
                         help="Solo para 'analizar'. Ocultar usuarios, equipos e IPs para compartirlo "
                              "fuera de la empresa (un análisis anonimizado no se puede unir con otros).")
+    parser.add_argument("--postura", action="store_true",
+                        help="Solo para 'analizar'. Incluir la postura del equipo (firewall, "
+                             "actualizaciones, SSH, sudo, cuentas, cifrado).")
     parser.add_argument("--inventario", action="store_true",
                         help="Solo para 'analizar'. Incluir el software instalado en el equipo "
                              "(nombre, versión y editor).")
@@ -404,8 +409,12 @@ def comando_analizar(args, eventos, con_prioridad, desde):
     from padrino.linux.inventario import leer
     from padrino.nucleo.inventario import para_analisis
 
+    from padrino.linux.postura import leer as leer_postura
+    from padrino.nucleo import postura
+
     analisis = construir(**r, plataforma="linux", anonimizar=args.anonimizar,
-                         inventario=para_analisis(args, leer))
+                         inventario=para_analisis(args, leer),
+                         postura=postura.para_analisis(args, leer_postura))
     print(resumen_en_texto(analisis, guardar(analisis, args.salida)))
 
 
@@ -421,6 +430,11 @@ def main(argv=None):
     if args.comando == "inventario":       # no lee registros de eventos
         from padrino.linux.inventario import leer
         from padrino.nucleo.inventario import comando
+
+        return comando(args, leer, "linux")
+    if args.comando == "postura":          # tampoco: es el estado del equipo hoy
+        from padrino.linux.postura import leer
+        from padrino.nucleo.postura import comando
 
         return comando(args, leer, "linux")
     if args.dias is None:

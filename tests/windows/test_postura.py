@@ -48,7 +48,8 @@ def estado(hechos, clave):
 def test_un_equipo_sano_no_tiene_riesgos_ni_pendientes():
     postura = validar(p.evaluar(SANO, HOY))
     assert {r["estado"] for r in postura["revisiones"]} == {"bien"}
-    assert {r["clave"] for r in postura["revisiones"]} == set(CATALOGO)
+    solo_linux = {"actualizaciones_automaticas", "reinicio_pendiente", "ssh_root", "ssh_contrasenas"}
+    assert {r["clave"] for r in postura["revisiones"]} == set(CATALOGO) - solo_linux
     assert riesgos(postura) == {"alta": 0, "media": 0, "baja": 0}
 
 

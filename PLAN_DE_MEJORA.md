@@ -430,6 +430,12 @@ como hallazgo. PADRINO, AWELA y AWELO se instalan y desinstalan limpios con su i
   Al corregirlo tronó: `Get-Content -Raw` de PowerShell 5.1 trae propiedades extra y `ConvertTo-Json`
   lo manda como objeto, no como texto. Se lee con `[IO.File]::ReadAllText`, y `auditoria_de` ya no
   truena si recibe algo que no es texto (la revisión queda sin revisar).
+- **R.5 hecha:** `padrino/linux/postura.py`, con la misma forma que Windows (recolectar → evaluar
+  puro) y el mismo catálogo, que ahora tiene recomendaciones propias de Linux. Lee sin root casi todo;
+  `sshd_config` como lo entiende sshd (gana el primer valor, `Include` en su lugar, `Match` corta lo
+  global). Probado en Ubuntu 24.04 (WSL): actualizaciones del 2026-12-04, automáticas activas, 1 cuenta
+  en sudo, sin SSH; firewall, cifrado y últimos inicios salen sin revisar, como debe ser en WSL. Las 7
+  mutaciones las atrapan las pruebas. **Pendiente:** probarlo en un Linux que no sea WSL y como root.
 
 ---
 
