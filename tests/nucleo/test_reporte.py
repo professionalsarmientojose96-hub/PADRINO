@@ -54,10 +54,10 @@ def test_identidad_de_padrino(mezclados):
 def test_cada_hallazgo_muestra_su_plataforma(mezclados):
     articulos = _articulos(_generar(mezclados, anonimizar=False))
     # 21 + 8 (0.3) de Windows; 23 de Linux + apagado_inesperado, que sale de los arranques
-    assert len(articulos) == 21 + 8 + 24
+    assert len(articulos) == 21 + 8 + 4 + 24
     chips = [re.findall(r'class="plataforma (\w+)"', a) for a in articulos]
     assert all(len(c) == 1 for c in chips)                   # una sola plataforma por hallazgo
-    assert sum(c == ["windows"] for c in chips) == 21 + 8
+    assert sum(c == ["windows"] for c in chips) == 21 + 8 + 4
     assert sum(c == ["linux"] for c in chips) == 24
 
 

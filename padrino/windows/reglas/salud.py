@@ -176,5 +176,69 @@ REGLAS_SALUD = (
     ),
 )
 
+# Copias de seguridad de Windows Server (wbadmin). El proveedor Microsoft-Windows-Backup escribe cada
+# operación en su canal propio y, con otro Event ID, en Application: aquí se usa Application, que se
+# lee sin administrador y sin contar dos veces. Los IDs y sus mensajes salen del manifiesto del
+# proveedor (Get-WinEvent -ListProvider Microsoft-Windows-Backup).
+_BACKUP = frozenset({"microsoft-windows-backup"})
+_APPLICATION = frozenset({"Application"})
+
+REGLAS_RESPALDO = (
+    Regla(
+        clave="respaldo_fallido",
+        titulo="Copia de seguridad de Windows Server fallida",
+        # 517 error con código · 518 otra operación en curso · 521 falló la instantánea (VSS)
+        # 526 y 528 choque con la directiva de grupo · 527 recuperación en curso desde otro cliente
+        # 544 no se pudo contactar al motor · 545 no se encontró la programación
+        # 546 no se pudo iniciar · 561 no se encontró la ubicación · 564 carpeta compartida inaccesible
+        ids=frozenset({517, 518, 521, 526, 527, 528, 544, 545, 546, 561, 564}),
+        fuentes=_BACKUP,
+        gravedad="alta",
+        explicacion="La copia de seguridad programada no se hizo. Si sigue así, el día que se "
+                    "necesite recuperar algo no habrá un respaldo reciente.",
+        recomendacion="Lee el mensaje del evento (dice el código y la causa), corrígelo y corre una "
+                      "copia a mano desde 'Copias de seguridad de Windows Server' para confirmar.",
+        logs=_APPLICATION,
+    ),
+    Regla(
+        clave="respaldo_danado",
+        titulo="Catálogo de copias de seguridad dañado",
+        ids=frozenset({514}),
+        fuentes=_BACKUP,
+        gravedad="alta",
+        explicacion="Windows ya no puede leer la lista de copias de seguridad: sin ella no se "
+                    "puede recuperar desde ese respaldo.",
+        recomendacion="Recupera el catálogo desde la ubicación del respaldo (wbadmin restore "
+                      "catalog) o, si no se puede, haz un respaldo completo nuevo cuanto antes.",
+        logs=_APPLICATION,
+    ),
+    Regla(
+        clave="respaldo_con_errores",
+        titulo="Copia de seguridad de Windows Server con errores",
+        # 519 volúmenes sin respaldar · 525 clústeres dañados en un volumen · 547 archivos sin
+        # respaldar · 565 una aplicación quedó fuera · 658 falta un volumen de la lista
+        ids=frozenset({519, 525, 547, 565, 658}),
+        fuentes=_BACKUP,
+        gravedad="media",
+        explicacion="La copia se hizo, pero algo quedó fuera: un volumen, unos archivos o una "
+                    "aplicación (por ejemplo, una base de datos).",
+        recomendacion="Revisa en el evento qué quedó fuera y por qué (archivo en uso, volumen "
+                      "desconectado, disco con sectores dañados) y vuelve a correr la copia.",
+        logs=_APPLICATION,
+    ),
+    Regla(
+        clave="respaldo_desactivado",
+        titulo="Copia de seguridad programada cancelada",
+        ids=frozenset({610, 612}),
+        fuentes=_BACKUP,
+        gravedad="media",
+        explicacion="Alguien quitó la copia de seguridad programada: desde ese momento no se hacen "
+                    "respaldos solos. Quitarla también es un paso común antes de un ransomware.",
+        recomendacion="Confirma quién la quitó y por qué; si nadie lo sabe, vuelve a programarla y "
+                      "revisa la actividad de seguridad de ese día.",
+        logs=_APPLICATION,
+    ),
+)
+
 # Solo para eventos de windows; comprueba claves y gravedades contra padrino.nucleo.catalogo
-REGLAS_SALUD = reglas_de("windows", "salud", REGLAS_SALUD)
+REGLAS_SALUD = reglas_de("windows", "salud", REGLAS_SALUD + REGLAS_RESPALDO)

@@ -50,7 +50,8 @@ def test_un_equipo_sano_no_tiene_riesgos_ni_pendientes():
     postura = validar(p.evaluar(SANO, HOY))
     assert {r["estado"] for r in postura["revisiones"]} == {"bien"}
     solo_linux = {"actualizaciones_automaticas", "reinicio_pendiente", "ssh_root", "ssh_contrasenas"}
-    assert {r["clave"] for r in postura["revisiones"]} == set(CATALOGO) - solo_linux
+    # el respaldo no sale de los hechos del equipo: lo agrega con_respaldo (--respaldo RUTA)
+    assert {r["clave"] for r in postura["revisiones"]} == set(CATALOGO) - solo_linux - {"respaldo"}
     assert riesgos(postura) == {"alta": 0, "media": 0, "baja": 0}
 
 

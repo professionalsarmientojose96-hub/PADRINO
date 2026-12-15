@@ -85,6 +85,7 @@ python -m padrino analizar
 python -m padrino analizar --anonimizar          # para compartirlo fuera de la empresa
 python -m padrino analizar --inventario          # y con el software instalado
 python -m padrino seguridad --horario "L-V 8-19" # y la actividad fuera del horario de la empresa
+python -m padrino postura --respaldo "\\NAS\respaldos" # y qué tan reciente es el último respaldo
 
 # Software instalado: nombre, versión y editor (registro en Windows; dpkg o rpm en Linux)
 python -m padrino inventario

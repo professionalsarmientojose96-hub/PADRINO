@@ -1,6 +1,7 @@
-"""Postura del equipo (tareas R.4, R.5 y R.6): su estado de seguridad hoy, no lo que pasó.
+"""Postura del equipo (tareas R.4, R.5, R.6 y R.8): su estado de seguridad hoy, no lo que pasó.
 
     padrino postura                       las revisiones en pantalla
+    padrino postura --respaldo RUTA       y qué tan reciente es el último respaldo
     padrino postura --salida postura.json y en un archivo
     padrino analizar --postura            y dentro del análisis del equipo
 
@@ -17,10 +18,11 @@ Cada revisión termina en uno de tres estados:
 """
 
 import json
+import os
 import re
 import textwrap
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ESTADOS = ("riesgo", "sin_revisar", "bien")
@@ -121,6 +123,14 @@ CATALOGO = {
         "error), creación de procesos con línea de comandos, administración de cuentas y de "
         "grupos, y otros eventos de acceso a objetos."),
     # --- Las dos plataformas ---
+    "respaldo": Revision(
+        "Respaldo reciente", "alta",
+        "Si un ransomware cifra los archivos, se rompe el disco o alguien borra algo por error, el "
+        "respaldo es lo único que lo regresa. Un respaldo que dejó de correr hace semanas no se nota "
+        "hasta el día en que se necesita.",
+        "Revisa la tarea o el programa de respaldos: que siga programado, que termine sin errores y que "
+        "el disco o el NAS estén conectados. Una vez al mes recupera un archivo de prueba para "
+        "comprobar que el respaldo sirve, y guarda una copia fuera de la oficina o desconectada."),
     "acceso_remoto": Revision(
         "Programas de acceso remoto conocidos", "media",
         "Programas como AnyDesk o TeamViewer dejan que otra persona controle el equipo por "
@@ -228,6 +238,112 @@ def revisar_acceso_remoto(programas, plataforma):
     return revision("acceso_remoto", "riesgo", detalle + ": confirma quién los usa", plataforma=plataforma)
 
 
+# --- Respaldo (R.8) --------------------------------------------------------------
+# Con un respaldo diario, un fin de semana sin respaldo (viernes noche a lunes) no es alarma
+RESPALDO_DIAS_BIEN = 3
+RESPALDO_DIAS_ALTA = 7
+RESPALDO_MAX_ARCHIVOS = 200_000      # un NAS por red puede tener millones: no se recorre entero
+
+
+def fecha_de_archivo(info):
+    """Cuándo llegó el archivo a la carpeta: la más nueva entre modificación y creación.
+
+    Muchos programas de respaldo copian conservando la fecha de modificación del original; la de
+    creación (Windows) o la de cambio (Linux) es la de la copia.
+    """
+    return max(info.st_mtime, info.st_ctime, getattr(info, "st_birthtime", 0) or 0)
+
+
+def recorrer_respaldo(ruta):
+    """Las fechas (timestamp) de los archivos bajo `ruta`, sin seguir enlaces.
+
+    Lanza FileNotFoundError o NotADirectoryError si la carpeta no está, PermissionError si no se
+    puede abrir. Una subcarpeta que no se puede leer se salta.
+    """
+    with os.scandir(ruta):        # si no está, no es carpeta o no hay permiso, lanza aquí
+        pass
+    pendientes = [ruta]
+    while pendientes:
+        try:
+            entradas = list(os.scandir(pendientes.pop()))
+        except OSError:
+            continue
+        for entrada in entradas:
+            try:
+                if entrada.is_dir(follow_symlinks=False):
+                    pendientes.append(entrada.path)
+                elif entrada.is_file(follow_symlinks=False):
+                    yield fecha_de_archivo(entrada.stat(follow_symlinks=False))
+            except OSError:
+                continue
+
+
+def _hace(edad):
+    horas = int(edad.total_seconds() // 3600)
+    if horas == 0:
+        return "menos de 1 hora"
+    if horas < 48:
+        return f"{horas} hora{'' if horas == 1 else 's'}"
+    return f"{edad.days} días"
+
+
+def revisar_respaldo(ruta, plataforma, ahora=None, recorrer=recorrer_respaldo):
+    """La revisión `respaldo`: qué tan reciente es el archivo más nuevo de la carpeta de respaldos.
+
+    El detalle no lleva la ruta (puede traer el nombre del servidor o de la persona).
+    """
+    def r(estado, detalle, gravedad=None):
+        return revision("respaldo", estado, detalle, gravedad, plataforma)
+
+    if not ruta:
+        return r("sin_revisar", "indica la carpeta de respaldos con --respaldo RUTA (un NAS, un disco USB)")
+    ahora = ahora or datetime.now()
+    limite_futuro = (ahora + timedelta(days=1)).timestamp()
+    revisados = futuros = 0
+    mas_reciente = None
+    try:
+        for fecha in recorrer(ruta):
+            revisados += 1
+            if fecha > limite_futuro:
+                futuros += 1
+            elif mas_reciente is None or fecha > mas_reciente:
+                mas_reciente = fecha
+            if revisados >= RESPALDO_MAX_ARCHIVOS:
+                break
+    except (FileNotFoundError, NotADirectoryError):
+        return r("riesgo", "no se encontró la carpeta de respaldos: ¿está conectado el disco o el NAS?")
+    except PermissionError:
+        return r("sin_revisar", "sin permiso para leer la carpeta de respaldos")
+    except OSError as e:
+        return r("sin_revisar", f"no se pudo leer la carpeta de respaldos ({e.strerror or 'error'})")
+
+    completo = revisados < RESPALDO_MAX_ARCHIVOS
+    nota = f"; {futuros} con fecha en el futuro, no se contaron (revisa el reloj)" if futuros else ""
+    if mas_reciente is None:
+        if not revisados:
+            return r("riesgo", "la carpeta de respaldos está vacía")
+        return r("sin_revisar", f"ningún archivo tiene una fecha válida{nota}")
+    fecha = datetime.fromtimestamp(mas_reciente)
+    edad = max(ahora - fecha, timedelta(0))
+    detalle = (f"el archivo más reciente es del {fecha:%Y-%m-%d %H:%M} (hace {_hace(edad)}), "
+               f"de {revisados:,} archivo{'' if revisados == 1 else 's'}{'' if completo else ' revisados'}{nota}")
+    if edad <= timedelta(days=RESPALDO_DIAS_BIEN):
+        return r("bien", detalle)
+    if not completo:          # el más nuevo puede estar en lo que no se recorrió
+        return r("sin_revisar", detalle + f"; la carpeta tiene más de {RESPALDO_MAX_ARCHIVOS:,}: "
+                                          "indica la subcarpeta donde caen los respaldos nuevos")
+    if edad <= timedelta(days=RESPALDO_DIAS_ALTA):
+        return r("riesgo", detalle, "media")
+    return r("riesgo", detalle)
+
+
+def con_respaldo(postura, args, plataforma):
+    """La postura con la revisión `respaldo` (la de --respaldo RUTA, o sin revisar si no se dio)."""
+    revisiones = [x for x in postura["revisiones"] if x["clave"] != "respaldo"]
+    revisiones.append(revisar_respaldo(getattr(args, "respaldo", None), plataforma))
+    return armar(postura["sistema"], revisiones)
+
+
 def revision(clave, estado, detalle="", gravedad=None, plataforma="windows"):
     """Una revisión con la forma del protocolo; textos y gravedad salen del catálogo."""
     if estado not in ESTADOS:
@@ -323,18 +439,18 @@ def comando(args, leer, plataforma):
     if getattr(args, "desde_archivo", None) or getattr(args, "servidor", None):
         print(AVISO_ARCHIVO)
         return 1
-    postura = leer()
+    postura = con_respaldo(leer(), args, plataforma)
     print(en_texto(postura))
     if getattr(args, "salida", None):
         print(f"\nPostura guardada: {guardar(postura, args.salida, plataforma)}")
     return 0
 
 
-def para_analisis(args, leer):
+def para_analisis(args, leer, plataforma):
     """La postura para `padrino analizar --postura`, o None (con el motivo en pantalla)."""
     if not getattr(args, "postura", False):
         return None
     if getattr(args, "desde_archivo", None) or getattr(args, "servidor", None):
         print("Sin postura: " + AVISO_ARCHIVO)
         return None
-    return leer()
+    return con_respaldo(leer(), args, plataforma)

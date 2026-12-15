@@ -468,6 +468,28 @@ como hallazgo. PADRINO, AWELA y AWELO se instalan y desinstalan limpios con su i
   la cuenta de sistema `sshd` al instalar OpenSSH cuenta como "Usuario creado". **Pendiente:** probarlo
   como administrador en Windows (Escritorio remoto real) y decidir si las cuentas de sistema (UID < 1000)
   deben contar como usuario creado.
+- **R.8 hecha:** dos partes.
+  - **Carpeta de respaldos** (`--respaldo RUTA` en `postura` y `analizar --postura`, las dos
+    plataformas): revisión `respaldo` de la postura con la fecha del archivo más nuevo (≤ 3 días bien,
+    ≤ 7 riesgo medio, más riesgo alto; vacía o no encontrada, alto; sin la opción, "sin revisar").
+    Cuenta la fecha de creación o de cambio además de la de modificación: muchos programas copian
+    conservando la fecha del original, y un respaldo de hoy diría "2024". El detalle no lleva la ruta.
+    Probado en tu Windows con tres carpetas (289 y 5,219 archivos recientes; `C:\Windows\Web`, 30
+    archivos de 2024 → riesgo alto) y en WSL con `/var/backups` (9 archivos, 8 días: no corre el cron
+    diario): los mismos conteos y fechas que PowerShell y `find`/`stat` aparte.
+  - **Copias de seguridad de Windows Server**: reglas `respaldo_fallido` (alta), `respaldo_danado`
+    (alta), `respaldo_con_errores` (media) y `respaldo_desactivado` (media, la copia programada se quitó:
+    también es un paso previo a un ransomware). Los Event IDs salen del manifiesto del proveedor
+    `Microsoft-Windows-Backup` (`Get-WinEvent -ListProvider`), no de memoria. El proveedor escribe cada
+    operación dos veces (su canal y Application, con otro ID): se usa solo Application, que se lee sin
+    administrador y no cuenta doble. La demo de Windows trae 5 eventos nuevos (el disco USB que se
+    desconecta, etc.), que coinciden con el conteo aparte; tu Windows no tiene ninguno, igual que
+    `Get-WinEvent`. Las 25 mutaciones las atrapan las pruebas; las que escaparon al principio
+    mostraron una prueba floja (la postura falsa ya traía `respaldo`) y una comprobación que sobraba.
+  - **Pendiente:** "sin espacio en el destino" (ID 50) y "copia cancelada" (8) solo se escriben en el
+    canal propio, no en Application: no se detectan. Probar las reglas en un Windows Server real con
+    respaldos. Una copia incremental que no cambió nada puede dejar la carpeta "vieja" aunque el
+    respaldo corra: la recomendación pide revisar la tarea.
 
 ---
 

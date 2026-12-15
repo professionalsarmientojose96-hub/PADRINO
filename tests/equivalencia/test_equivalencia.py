@@ -40,7 +40,9 @@ CAMBIOS_INTENCIONALES = {
 REGLAS_NUEVAS = {
     "windows": {"amenaza_detectada", "amenaza_sin_eliminar", "antivirus_apagado",
                 "antivirus_alterado", "antivirus_sin_actualizar", "auditoria_cambiada",
-                "tarea_creada", "copias_borradas"},
+                "tarea_creada", "copias_borradas",
+                # 0.3, R.8: Copias de seguridad de Windows Server
+                "respaldo_fallido", "respaldo_danado", "respaldo_con_errores", "respaldo_desactivado"},
     "linux": set(),
 }
 

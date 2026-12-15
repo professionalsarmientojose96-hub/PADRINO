@@ -231,6 +231,37 @@ for linea in ("vssadmin.exe Delete Shadows /All /Quiet", "bcdedit /set {default}
 agregar(f + timedelta(minutes=15), "Security", "info", "Microsoft-Windows-Eventlog", 1102,
         "Se borró el registro de auditoría.")
 
+# Copias de seguridad de Windows Server (R.8), a horas fijas para no mover el azar de lo anterior:
+# el disco USB de respaldos se desconecta, una copia falla, otra deja archivos fuera; el atacante
+# del 26 quita la copia programada y al día siguiente el catálogo sale dañado
+BACKUP = "Microsoft-Windows-Backup"
+
+
+def a_las(dia, hora, minuto=0):
+    return (FIN - timedelta(days=DIAS - 1 - dia)).replace(hour=hora, minute=minuto, second=0)
+
+
+def respaldo(fecha, event_id, nivel, mensaje, *datos):
+    agregar(fecha, "Application", nivel, BACKUP, event_id, mensaje, datos)
+
+
+inicio = a_las(19, 23)
+respaldo(inicio + timedelta(minutes=1), 561, "error",
+         f"Error de la operación de copia de seguridad iniciada a las '{inicio:%Y-%m-%dT%H:%M:%S}' porque "
+         "no se encontró ninguna ubicación de almacenamiento de copia de seguridad.",
+         f"{inicio:%Y-%m-%dT%H:%M:%S}")
+inicio = a_las(20, 23)
+respaldo(inicio + timedelta(minutes=42), 517, "error",
+         f"Error en la operación de copia de seguridad iniciada a las '{inicio:%Y-%m-%dT%H:%M:%S}', código "
+         "de error: '0x807800C5' (No se pudo preparar la ubicación de copia de seguridad).",
+         f"{inicio:%Y-%m-%dT%H:%M:%S}", "0x807800C5", "No se pudo preparar la ubicación de copia de seguridad")
+inicio = a_las(21, 23)
+respaldo(inicio + timedelta(minutes=55), 547, "advertencia",
+         f"La operación de copia de seguridad iniciada a las '{inicio:%Y-%m-%dT%H:%M:%S}' detectó errores "
+         "para los volúmenes 'C:'.", f"{inicio:%Y-%m-%dT%H:%M:%S}", "C:")
+respaldo(f + timedelta(minutes=13), 612, "info", "Se canceló la copia de seguridad programada.")
+respaldo(a_las(27, 9, 5), 514, "critico", "El catálogo de copia de seguridad está dañado.")
+
 eventos.sort(key=lambda e: e["fecha"], reverse=True)   # como el Visor: más reciente primero
 # Un evento por línea: archivo compacto y diffs legibles en Git
 lineas = ",\n".join(json.dumps(e, ensure_ascii=False) for e in eventos)

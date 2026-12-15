@@ -112,6 +112,10 @@ def crear_parser():
     parser.add_argument("--inventario", action="store_true",
                         help="Solo para 'analizar'. Incluir el software instalado en el equipo "
                              "(nombre, versión y editor).")
+    parser.add_argument("--respaldo", metavar="RUTA",
+                        help="Solo para 'postura' y 'analizar --postura'. Carpeta donde caen los "
+                             "respaldos (un NAS, un disco USB): revisa qué tan reciente es el archivo "
+                             "más nuevo. Sin ella, el respaldo sale como 'sin revisar'.")
     parser.add_argument("--horario", type=horario.opcion, default=None, metavar="HORARIO",
                         help=horario.AYUDA)
     return parser
@@ -423,7 +427,7 @@ def comando_analizar(args, eventos, con_prioridad, desde):
 
     analisis = construir(**r, plataforma="linux", anonimizar=args.anonimizar,
                          inventario=para_analisis(args, leer),
-                         postura=postura.para_analisis(args, leer_postura))
+                         postura=postura.para_analisis(args, leer_postura, "linux"))
     print(resumen_en_texto(analisis, guardar(analisis, args.salida)))
 
 

@@ -62,6 +62,11 @@ _ENTRADAS = (
     _e("disco_paginacion", "Error de disco durante la paginación", "salud", windows="media"),
     _e("driver_video", "El driver de video se reinició", "salud", windows="media"),
     _e("app_colgada", "Programa que dejó de responder", "salud", windows="baja"),
+    # Copias de seguridad de Windows Server (R.8)
+    _e("respaldo_fallido", "Copia de seguridad fallida", "salud", windows="alta"),
+    _e("respaldo_danado", "Catálogo de copias de seguridad dañado", "salud", windows="alta"),
+    _e("respaldo_con_errores", "Copia de seguridad con errores", "salud", windows="media"),
+    _e("respaldo_desactivado", "Copia de seguridad programada cancelada", "salud", windows="media"),
     # --- Salud: solo Linux ---
     _e("kernel_panic", "Error grave del kernel (panic / oops)", "salud", linux="alta"),
     _e("smart_falla", "Disco con alerta SMART", "salud", linux="alta"),

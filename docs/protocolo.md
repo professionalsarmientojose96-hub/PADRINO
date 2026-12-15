@@ -167,7 +167,7 @@ sin la opción la llave **no aparece** y el formato sigue en la versión 1.
 | `revisiones[]` | Una por revisión, primero los riesgos (de alta a baja), luego lo que no se pudo revisar y al final lo que está bien |
 | `estado` | `riesgo`, `sin_revisar` o `bien`. Lo que no se pudo comprobar es `sin_revisar`, **nunca** `bien` |
 | `gravedad` | `alta`, `media` o `baja` solo en un `riesgo`; `null` en los demás |
-| `clave` | Una del catálogo de `padrino/nucleo/postura.py` (`antivirus`, `cifrado_disco`, `firewall`, `escritorio_remoto`, `smb1`, `uac`, `actualizaciones`, `administradores`, `cuentas_sin_uso`, `auditoria`, `acceso_remoto`...) |
+| `clave` | Una del catálogo de `padrino/nucleo/postura.py` (`antivirus`, `cifrado_disco`, `firewall`, `escritorio_remoto`, `smb1`, `uac`, `actualizaciones`, `administradores`, `cuentas_sin_uso`, `auditoria`, `acceso_remoto`, `respaldo`...) |
 
 - **Windows**: el registro (firewall, Escritorio remoto, SMBv1, UAC; las directivas de grupo mandan
   sobre el valor local) y una llamada a PowerShell (Defender, Centro de seguridad, última
@@ -184,6 +184,13 @@ sin la opción la llave **no aparece** y el formato sigue en la versión 1.
   como componente del sistema, que no sale en "Aplicaciones instaladas", y lo dice: "(oculto en
   Aplicaciones instaladas)". Si no se pudo leer el software instalado, sale `sin_revisar`. La lista de
   programas no viaja en la postura: solo el detalle de esta revisión.
+- **Las dos** (`respaldo`, con `--respaldo RUTA`): la fecha del archivo más nuevo de la carpeta de
+  respaldos (un NAS, un disco USB), contando la fecha de modificación y la de creación (Windows) o de
+  cambio (Linux), porque muchos programas copian conservando la fecha del original. Hasta 3 días,
+  `bien`; hasta 7, riesgo medio; más, o la carpeta vacía o no encontrada, riesgo alto. Sin
+  `--respaldo`, permiso denegado o más de 200,000 archivos sin uno reciente: `sin_revisar`. El detalle
+  lleva la fecha, la edad y cuántos archivos se vieron; **nunca la ruta** (puede traer el nombre del
+  servidor o de una persona).
 - Es la postura del equipo donde corre `padrino`: con `--desde-archivo` no se toma.
 - Con `--anonimizar`, el detalle de `administradores` y `cuentas_sin_uso` no lleva los nombres de las
   cuentas, y el de las demás pasa por el anonimizador.
