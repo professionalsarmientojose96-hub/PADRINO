@@ -31,6 +31,7 @@ SANO = {
                 {"nombre": "soporte", "activa": True, "ultimo_inicio": "2026-12-10T09:00:00"},
                 {"nombre": "ana", "activa": True, "ultimo_inicio": "2026-12-12T08:30:00"}],
     "auditoria": {guid: (True, True) for guid in p.AUDITORIA_NECESARIA},
+    "programas": [{"nombre": "Microsoft Edge", "version": "143.0", "editor": "Microsoft Corporation"}],
 }
 
 
@@ -242,13 +243,15 @@ def test_recolectar_usa_la_directiva_de_grupo_antes_que_el_valor_local():
         (p._RUTA_VERSION, "ProductName"): "Windows 10 Pro",
         (p._RUTA_VERSION, "CurrentBuild"): "19045", (p._RUTA_VERSION, "UBR"): 7807,
     }
-    hechos = p.recolectar(RegistroFalso(valores), powershell=lambda admin: {}, admin=False)
+    hechos = p.recolectar(RegistroFalso(valores), powershell=lambda admin: {}, admin=False,
+                          inventario=lambda: None)
     assert hechos["firewall"] == {"dominio": 1, "privado": None, "publico": 0}
     assert hechos["rdp_denegado"] == 1 and hechos["sistema"]["compilacion"] == "19045.7807"
     assert hechos["auditoria"] is None and hechos["defender"] is None
     postura = validar(p.evaluar(hechos, HOY))     # sin PowerShell: todo lo suyo sin revisar
     sin_revisar = {r["clave"] for r in postura["revisiones"] if r["estado"] == "sin_revisar"}
-    assert {"antivirus", "actualizaciones", "administradores", "cuentas_sin_uso", "auditoria"} <= sin_revisar
+    assert {"antivirus", "actualizaciones", "administradores", "cuentas_sin_uso", "auditoria",
+            "acceso_remoto"} <= sin_revisar
 
 
 def test_en_backup_manda_el_numero_aunque_el_texto_diga_otra_cosa():
@@ -260,3 +263,19 @@ def test_en_backup_manda_el_numero_aunque_el_texto_diga_otra_cosa():
 def test_auditoria_de_algo_que_no_es_texto_es_none():
     """PowerShell 5.1 puede mandar un objeto en lugar del texto: no debe tronar la postura."""
     assert p.auditoria_de({"value": "PC,...", "PSPath": r"C:\x.csv"}) is None
+
+
+def test_acceso_remoto_sale_del_inventario():
+    hechos = con(programas=SANO["programas"] + [{"nombre": "AnyDesk", "version": "9.0.5",
+                                                  "editor": "AnyDesk Software GmbH"}])
+    assert estado(hechos, "acceso_remoto") == ("riesgo", "media", "AnyDesk 9.0.5: confirma quién los usa")
+    assert estado(con(programas=None), "acceso_remoto")[0] == "sin_revisar"
+
+
+def test_la_postura_pide_el_inventario_con_lo_oculto(monkeypatch):
+    from padrino.windows import inventario
+
+    pedido = {}
+    monkeypatch.setattr(inventario, "leer", lambda **kw: pedido.update(kw) or {"programas": []})
+    p._leer_inventario()
+    assert pedido == {"incluir_ocultos": True}

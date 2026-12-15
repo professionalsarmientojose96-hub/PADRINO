@@ -160,7 +160,7 @@ sin la opción la llave **no aparece** y el formato sigue en la versión 1.
 | `revisiones[]` | Una por revisión, primero los riesgos (de alta a baja), luego lo que no se pudo revisar y al final lo que está bien |
 | `estado` | `riesgo`, `sin_revisar` o `bien`. Lo que no se pudo comprobar es `sin_revisar`, **nunca** `bien` |
 | `gravedad` | `alta`, `media` o `baja` solo en un `riesgo`; `null` en los demás |
-| `clave` | Una del catálogo de `padrino/nucleo/postura.py` (`antivirus`, `cifrado_disco`, `firewall`, `escritorio_remoto`, `smb1`, `uac`, `actualizaciones`, `administradores`, `cuentas_sin_uso`, `auditoria`...) |
+| `clave` | Una del catálogo de `padrino/nucleo/postura.py` (`antivirus`, `cifrado_disco`, `firewall`, `escritorio_remoto`, `smb1`, `uac`, `actualizaciones`, `administradores`, `cuentas_sin_uso`, `auditoria`, `acceso_remoto`...) |
 
 - **Windows**: el registro (firewall, Escritorio remoto, SMBv1, UAC; las directivas de grupo mandan
   sobre el valor local) y una llamada a PowerShell (Defender, Centro de seguridad, última
@@ -171,6 +171,12 @@ sin la opción la llave **no aparece** y el formato sigue en la versión 1.
   `sshd_config` con sus `Include`, `/etc/group`, `lastlog`, `lsblk`). Como root se agregan las reglas
   de nftables y la configuración efectiva de SSH (`sshd -T`). En WSL el firewall y el cifrado son los
   de Windows: salen `sin_revisar`. `ssh_contrasenas` no aparece si no hay servidor SSH.
+- **Las dos** (`acceso_remoto`): busca en el software instalado programas que dejan controlar el
+  equipo desde internet (AnyDesk, TeamViewer, RustDesk, ScreenConnect, VNC...; la lista está en
+  `ACCESO_REMOTO`). El detalle trae nombre y versión de cada uno. En Windows revisa también lo marcado
+  como componente del sistema, que no sale en "Aplicaciones instaladas", y lo dice: "(oculto en
+  Aplicaciones instaladas)". Si no se pudo leer el software instalado, sale `sin_revisar`. La lista de
+  programas no viaja en la postura: solo el detalle de esta revisión.
 - Es la postura del equipo donde corre `padrino`: con `--desde-archivo` no se toma.
 - Con `--anonimizar`, el detalle de `administradores` y `cuentas_sin_uso` no lleva los nombres de las
   cuentas, y el de las demás pasa por el anonimizador.

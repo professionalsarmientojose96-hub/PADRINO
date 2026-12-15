@@ -1,4 +1,4 @@
-"""Postura del equipo (tareas R.4 y R.5): su estado de seguridad hoy, no lo que pasó.
+"""Postura del equipo (tareas R.4, R.5 y R.6): su estado de seguridad hoy, no lo que pasó.
 
     padrino postura                       las revisiones en pantalla
     padrino postura --salida postura.json y en un archivo
@@ -17,6 +17,7 @@ Cada revisión termina en uno de tres estados:
 """
 
 import json
+import re
 import textwrap
 from dataclasses import dataclass
 from datetime import datetime
@@ -119,6 +120,17 @@ CATALOGO = {
         "Como administrador, activa con auditpol (o con directivas): inicio de sesión (correcto y "
         "error), creación de procesos con línea de comandos, administración de cuentas y de "
         "grupos, y otros eventos de acceso a objetos."),
+    # --- Las dos plataformas ---
+    "acceso_remoto": Revision(
+        "Programas de acceso remoto conocidos", "media",
+        "Programas como AnyDesk o TeamViewer dejan que otra persona controle el equipo por "
+        "internet. Son útiles para el soporte técnico, pero también son la herramienta de los "
+        "fraudes de 'soporte': alguien llama diciendo ser del banco, de Microsoft o del proveedor y "
+        "pide instalarlo para 'ayudar'.",
+        "Pregunta a quien te da soporte si reconoce cada programa de la lista y desinstala los que "
+        "nadie use. En los que se queden, pon contraseña larga al acceso desatendido (o "
+        "desactívalo) y verificación en dos pasos en la cuenta. Nunca instales uno porque te lo "
+        "pidió alguien por teléfono, correo o WhatsApp."),
     # --- Linux ---
     "actualizaciones_automaticas": Revision(
         "Actualizaciones de seguridad automáticas", "baja",
@@ -151,6 +163,69 @@ CATALOGO = {
 }
 
 _ORDEN = {("riesgo", g): i for i, g in enumerate(GRAVEDADES)}
+
+# Programas de acceso remoto (tarea R.6): (producto, patrón sobre "nombre editor" del inventario,
+# en minúsculas). Solo lo que deja **entrar** al equipo: los visores que únicamente conectan
+# hacia afuera (VNC Viewer, el cliente de Escritorio remoto) no cuentan. LogMeIn Hamachi es una
+# VPN, no control remoto. Los patrones siguen el nombre de cada producto; si uno no aparece en un
+# inventario real, revisar primero con qué nombre se instaló.
+ACCESO_REMOTO = tuple((producto, re.compile(patron)) for producto, patron in (
+    ("AnyDesk", r"\banydesk\b"),
+    ("TeamViewer", r"\bteamviewer\b"),
+    ("RustDesk", r"\brustdesk\b"),
+    ("UltraViewer", r"\bultraviewer\b"),
+    ("ScreenConnect", r"\bscreenconnect\b|connectwise control"),
+    ("Splashtop", r"\bsplashtop\b"),
+    ("LogMeIn", r"^(?!.*\bhamachi\b).*\blogmein\b"),      # el editor de Hamachi también dice LogMeIn
+    ("GoTo Resolve", r"\bgoto resolve\b"),
+    ("Chrome Remote Desktop", r"chrome remote desktop|\bchrome-remote-desktop\b"),
+    ("VNC", r"\b(?:tightvnc|ultravnc|x11vnc)\b|\b(?:real)?vnc server\b|\bvnc-server\b|\btigervnc-\S*server\b"),
+    ("Ammyy Admin", r"\bammyy\b"),
+    ("AeroAdmin", r"\baeroadmin\b"),
+    ("Supremo", r"\bsupremo\b.*\bnanosystems\b"),
+    ("Zoho Assist", r"\bzoho assist\b"),
+    ("RemotePC", r"\bremotepc\b"),
+    ("DWService", r"\bdwagent\b|\bdwservice\b"),
+    ("HopToDesk", r"\bhoptodesk\b"),
+    ("xrdp", r"^xrdp\b"),
+))
+
+
+def programas_instalados(leer_inventario):
+    """Los programas del inventario ({nombre, version, editor}) o None si no se pudo leer."""
+    from padrino.nucleo.inventario import InventarioNoDisponible
+
+    try:
+        resultado = leer_inventario()
+    except (InventarioNoDisponible, OSError):
+        return None
+    return None if resultado is None else resultado["programas"]
+
+
+def acceso_remoto(programas):
+    """[(producto, programa)] de los programas del inventario que dan acceso remoto, en orden."""
+    encontrados = []
+    for prog in programas or []:
+        texto = f"{prog.get('nombre', '')} {prog.get('editor', '')}".casefold()
+        producto = next((nombre for nombre, patron in ACCESO_REMOTO if patron.search(texto)), None)
+        if producto:
+            encontrados.append((producto, prog))
+    return sorted(encontrados, key=lambda e: (e[0].casefold(), e[1].get("nombre", "").casefold()))
+
+
+def revisar_acceso_remoto(programas, plataforma):
+    """La revisión `acceso_remoto` a partir de los programas del inventario (None = no se leyó)."""
+    if programas is None:
+        return revision("acceso_remoto", "sin_revisar", "no se pudo leer el software instalado",
+                        plataforma=plataforma)
+    encontrados = acceso_remoto(programas)
+    if not encontrados:
+        return revision("acceso_remoto", "bien",
+                        f"ninguno de los {len(ACCESO_REMOTO)} que se buscan", plataforma=plataforma)
+    detalle = ", ".join(f"{p['nombre']} {p.get('version', '')}".strip()
+                        + (" (oculto en Aplicaciones instaladas)" if p.get("oculto") else "")
+                        for _, p in encontrados)
+    return revision("acceso_remoto", "riesgo", detalle + ": confirma quién los usa", plataforma=plataforma)
 
 
 def revision(clave, estado, detalle="", gravedad=None, plataforma="windows"):

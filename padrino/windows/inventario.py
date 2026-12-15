@@ -55,16 +55,27 @@ def ubicaciones(registro):
             yield "HKU", f"{sid}\\{RUTA}", 0
 
 
-def programa_de(valores):
-    """El programa de una subclave de Uninstall, o None si Windows no lo lista."""
-    if valores.get("SystemComponent") == 1 or valores.get("ParentKeyName"):
+def programa_de(valores, incluir_ocultos=False):
+    """El programa de una subclave de Uninstall, o None si Windows no lo lista.
+
+    incluir_ocultos: también los marcados SystemComponent = 1 (no salen en "Aplicaciones
+    instaladas"), con la llave extra "oculto". Lo usa la postura (R.6): un programa de acceso
+    remoto puede instalarse así para no verse. El inventario normal no los incluye.
+    """
+    if valores.get("ParentKeyName"):
         return None
-    return programa(valores.get("DisplayName"), valores.get("DisplayVersion"), valores.get("Publisher"))
+    oculto = valores.get("SystemComponent") == 1
+    if oculto and not incluir_ocultos:
+        return None
+    p = programa(valores.get("DisplayName"), valores.get("DisplayVersion"), valores.get("Publisher"))
+    if p and oculto:
+        p["oculto"] = True
+    return p
 
 
-def leer(registro=None):
+def leer(registro=None, incluir_ocultos=False):
     registro = registro or Registro()
-    programas = (programa_de(registro.valores(raiz, f"{ruta}\\{sub}", vista))
+    programas = (programa_de(registro.valores(raiz, f"{ruta}\\{sub}", vista), incluir_ocultos)
                  for raiz, ruta, vista in ubicaciones(registro)
                  for sub in registro.subclaves(raiz, ruta, vista))
     return armar("registro", programas)

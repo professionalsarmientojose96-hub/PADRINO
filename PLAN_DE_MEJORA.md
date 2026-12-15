@@ -436,6 +436,21 @@ como hallazgo. PADRINO, AWELA y AWELO se instalan y desinstalan limpios con su i
   global). Probado en Ubuntu 24.04 (WSL): actualizaciones del 2026-12-04, automáticas activas, 1 cuenta
   en sudo, sin SSH; firewall, cifrado y últimos inicios salen sin revisar, como debe ser en WSL. Las 7
   mutaciones las atrapan las pruebas. **Pendiente:** probarlo en un Linux que no sea WSL y como root.
+- **R.6 hecha:** revisión `acceso_remoto`, común a las dos plataformas (`padrino/nucleo/postura.py`):
+  18 productos (AnyDesk, TeamViewer, RustDesk, UltraViewer, ScreenConnect, Splashtop, LogMeIn, GoTo
+  Resolve, Chrome Remote Desktop, VNC, Ammyy, AeroAdmin, Supremo, Zoho Assist, RemotePC, DWService,
+  HopToDesk, xrdp). Solo lo que deja **entrar**: VNC Viewer, el cliente de Escritorio remoto y LogMeIn
+  Hamachi (una VPN) no cuentan. Encontrado = riesgo medio con nombre y versión; sin inventario = sin
+  revisar. En Windows revisa también lo marcado `SystemComponent = 1`, que "Aplicaciones instaladas" no
+  muestra, y lo señala como oculto; el inventario del análisis sigue igual. Probado en tu Windows
+  (127 programas, 81 ocultos: los mismos que cuenta PowerShell aparte) y en Ubuntu (WSL, 527
+  paquetes): ninguno, igual que la búsqueda aparte. Como no hay ninguno instalado, el camino real hasta
+  un positivo se probó con un patrón de prueba sobre un programa que sí existe. Una prueba atrapó un
+  error: el editor de Hamachi ("LogMeIn, Inc.") hacía que contara. Al revisar `--anonimizar` salió
+  otro: el anonimizador volvía IP las versiones de 4 partes ("TeamViewer IP_1"); como el detalle solo
+  trae nombres y versiones del inventario, que no se anonimiza, esta revisión ya no pasa por él. Las 18
+  mutaciones las atrapan las pruebas. **Pendiente:** confirmar el nombre con que se instala cada producto la primera vez que
+  aparezca en un equipo real.
 
 ---
 

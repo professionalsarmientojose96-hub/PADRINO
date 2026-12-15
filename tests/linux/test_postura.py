@@ -25,6 +25,7 @@ SANO = {
     "administradores": ["soporte"],
     "cuentas": [{"nombre": "soporte", "activa": True, "ultimo_inicio": "2026-12-12T08:00:00"}],
     "cifrado": True,
+    "programas": [{"nombre": "openssh-server", "version": "1:9.6p1-3ubuntu13", "editor": "Ubuntu Developers"}],
 }
 
 
@@ -44,7 +45,7 @@ def test_un_servidor_sano_esta_todo_bien_y_con_textos_de_linux():
     assert {r["estado"] for r in postura["revisiones"]} == {"bien"}
     assert {r["clave"] for r in postura["revisiones"]} == {
         "firewall", "actualizaciones", "actualizaciones_automaticas", "reinicio_pendiente", "ssh_root",
-        "ssh_contrasenas", "administradores", "cuentas_sin_uso", "cifrado_disco"}
+        "ssh_contrasenas", "administradores", "cuentas_sin_uso", "cifrado_disco", "acceso_remoto"}
     texto = " ".join(r["recomendacion"] + r["titulo"] for r in postura["revisiones"])
     assert "Seguridad de Windows" not in texto and "Windows Update" not in texto
 
@@ -176,3 +177,9 @@ def test_sshd_lo_que_va_despues_de_match_no_es_global():
 def test_en_wsl_no_se_marca_riesgo_aunque_nftables_no_bloquee():
     h = con(wsl=True, firewall={"ufw": False, "firewalld": False, "nft_filtra": False})
     assert estado(h, "firewall")[0] == "sin_revisar"
+
+
+def test_acceso_remoto_sale_de_los_paquetes():
+    hechos = con(programas=SANO["programas"] + [{"nombre": "rustdesk", "version": "1.4.1", "editor": "rustdesk"}])
+    assert estado(hechos, "acceso_remoto") == ("riesgo", "media", "rustdesk 1.4.1: confirma quién los usa")
+    assert estado(con(programas=None), "acceso_remoto")[0] == "sin_revisar"

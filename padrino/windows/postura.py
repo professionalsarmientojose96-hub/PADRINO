@@ -21,7 +21,7 @@ import re
 import subprocess
 from datetime import date, datetime
 
-from padrino.nucleo.postura import armar, revision
+from padrino.nucleo.postura import armar, programas_instalados, revisar_acceso_remoto, revision
 
 # Subcategorías de auditpol que necesitan las reglas de PADRINO: (nombre, éxito, error)
 AUDITORIA_NECESARIA = {
@@ -123,8 +123,14 @@ def _powershell(admin):
         return {}
 
 
-def recolectar(registro=None, powershell=None, admin=None):
-    """Los hechos del equipo (ver evaluar). registro y powershell se pueden sustituir."""
+def _leer_inventario():
+    from padrino.windows.inventario import leer
+
+    return leer(incluir_ocultos=True)      # también lo que no sale en "Aplicaciones instaladas"
+
+
+def recolectar(registro=None, powershell=None, admin=None, inventario=None):
+    """Los hechos del equipo (ver evaluar). registro, powershell e inventario se pueden sustituir."""
     registro = registro or Registro()
     admin = es_administrador() if admin is None else admin
     ps = (powershell or _powershell)(admin)
@@ -164,6 +170,7 @@ def recolectar(registro=None, powershell=None, admin=None):
         "administradores": ps.get("administradores"),
         "cuentas": ps.get("cuentas"),
         "auditoria": auditoria_de(ps.get("auditpol")) if admin else None,
+        "programas": programas_instalados(inventario or _leer_inventario),
     }
 
 
@@ -407,6 +414,7 @@ def evaluar(hechos, hoy=None):
         _revisar_administradores(hechos),
         _revisar_cuentas(hechos, hoy),
         _revisar_auditoria(hechos),
+        revisar_acceso_remoto(hechos.get("programas"), "windows"),
     ]
     return armar(sistema, revisiones)
 

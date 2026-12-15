@@ -109,6 +109,25 @@ def test_windows_lee_las_tres_ubicaciones_como_la_lista_de_windows():
     assert [p["nombre"] for p in inv["programas"]] == ["App de chat", "Lector PDF", "Suite de oficina"]
 
 
+def test_windows_para_la_postura_incluye_lo_oculto_marcado_y_nunca_las_actualizaciones():
+    inv = windows.leer(_registro(), incluir_ocultos=True)
+    assert [(p["nombre"], p.get("oculto", False)) for p in inv["programas"]] == [
+        ("App de chat", False), ("Controlador oculto", True), ("Lector PDF", False), ("Suite de oficina", False)]
+    # el inventario normal (el del análisis) sigue sin lo oculto y con la forma del protocolo
+    assert all(sorted(p) == ["editor", "nombre", "version"] for p in windows.leer(_registro())["programas"])
+
+
+def test_un_acceso_remoto_oculto_lo_dice():
+    from padrino.nucleo.postura import revisar_acceso_remoto
+
+    registro = RegistroFalso({("HKLM", R, 64): {"SC": {
+        "DisplayName": "ScreenConnect Client (0f1e2d3c4b5a6978)", "DisplayVersion": "24.3",
+        "Publisher": "ScreenConnect Software", "SystemComponent": 1}}})
+    assert windows.leer(registro)["programas"] == []                   # Windows no lo lista
+    r = revisar_acceso_remoto(windows.leer(registro, incluir_ocultos=True)["programas"], "windows")
+    assert r["estado"] == "riesgo" and "(oculto en Aplicaciones instaladas)" in r["detalle"]
+
+
 def test_windows_no_guarda_rutas_ni_usuarios():
     texto = json.dumps(windows.leer(_registro()))
     assert "ana" not in texto and "AppData" not in texto and SID not in texto

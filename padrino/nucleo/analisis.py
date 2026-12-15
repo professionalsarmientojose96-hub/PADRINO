@@ -120,6 +120,9 @@ def _hallazgo(h, categoria, anon):
 
 # Revisiones de la postura cuyo detalle nombra cuentas: al anonimizar solo queda cuántas
 _POSTURA_CON_CUENTAS = {"administradores", "cuentas_sin_uso"}
+# Revisiones cuyo detalle solo trae nombres y versiones de programas, como el inventario (que no
+# se anonimiza): pasarlas por el anonimizador volvería "IP_1" una versión como 15.50.5.0
+_POSTURA_SOLO_PROGRAMAS = {"acceso_remoto"}
 
 
 def _postura_anonima(postura, anon):
@@ -128,7 +131,9 @@ def _postura_anonima(postura, anon):
         detalle = r["detalle"]
         if r["clave"] in _POSTURA_CON_CUENTAS and detalle:
             detalle = "(cuentas ocultas al anonimizar)"
-        revisiones.append({**r, "detalle": anon.texto(detalle)})
+        if r["clave"] not in _POSTURA_SOLO_PROGRAMAS:
+            detalle = anon.texto(detalle)
+        revisiones.append({**r, "detalle": detalle})
     return {**postura, "revisiones": revisiones}
 
 

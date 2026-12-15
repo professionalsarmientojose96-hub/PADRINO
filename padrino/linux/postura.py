@@ -18,7 +18,7 @@ import shutil
 import subprocess
 from datetime import date, datetime
 
-from padrino.nucleo.postura import armar, revision
+from padrino.nucleo.postura import armar, programas_instalados, revisar_acceso_remoto, revision
 
 ACTUALIZACION_DIAS = (30, 90)     # media desde 30 días, alta desde 90 (un servidor se actualiza más)
 SIN_USO_DIAS = 30
@@ -177,7 +177,13 @@ def _gestor(s):
     return None
 
 
-def recolectar(sistema=None):
+def _leer_inventario():
+    from padrino.linux.inventario import leer
+
+    return leer()
+
+
+def recolectar(sistema=None, inventario=None):
     s = sistema or Sistema()
     root = s.es_root()
     release = os_release(s.leer("/etc/os-release"))
@@ -256,6 +262,8 @@ def recolectar(sistema=None):
             tipos = s.comando("lsblk", "-s", "-n", "-o", "TYPE", origen[1].strip().split("[")[0])
             if tipos and tipos[0] == 0:
                 hechos["cifrado"] = "crypt" in tipos[1].split()
+
+    hechos["programas"] = programas_instalados(inventario or _leer_inventario)
     return hechos
 
 
@@ -378,6 +386,7 @@ def evaluar(hechos, hoy=None):
         _revisar_administradores(hechos),
         _revisar_cuentas(hechos, hoy),
         _revisar_cifrado(hechos),
+        revisar_acceso_remoto(hechos.get("programas"), "linux"),
     ]
     return armar(hechos.get("sistema"), revisiones)
 
