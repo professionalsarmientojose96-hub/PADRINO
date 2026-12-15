@@ -449,8 +449,25 @@ como hallazgo. PADRINO, AWELA y AWELO se instalan y desinstalan limpios con su i
   error: el editor de Hamachi ("LogMeIn, Inc.") hacía que contara. Al revisar `--anonimizar` salió
   otro: el anonimizador volvía IP las versiones de 4 partes ("TeamViewer IP_1"); como el detalle solo
   trae nombres y versiones del inventario, que no se anonimiza, esta revisión ya no pasa por él. Las 18
-  mutaciones las atrapan las pruebas. **Pendiente:** confirmar el nombre con que se instala cada producto la primera vez que
-  aparezca en un equipo real.
+  mutaciones las atrapan las pruebas. **Pendiente:** confirmar el nombre con que se instala cada
+  producto la primera vez que aparezca en un equipo real.
+- **R.7 hecha:** `--horario "L-V 8-19"` en `seguridad`, `reporte` y `analizar` (Windows y Linux). Cambió
+  la forma: el plan decía `--dias L-V`, pero `--dias` ya es "los últimos N días"; los días van dentro del
+  horario (sin días, de lunes a viernes). Admite `8:30-18:30`, listas (`L,X,V`), rangos que dan la
+  vuelta (`V-L`), `0-24` y turnos que cruzan la medianoche (`16-2`: la madrugada es del turno que
+  empezó el día anterior). Agrega el hallazgo `fuera_de_horario` (alta, `padrino/nucleo/horario.py`):
+  inicios remotos (también root por SSH), cuentas creadas y agregadas a administradores fuera de
+  horario. Es una entrada **derivada** del catálogo: no la evalúa un archivo de reglas, reusa las de
+  seguridad (la primera que reconoce el evento, como en `evaluar`) y no les quita eventos. Al
+  anonimizar se ocultan la cuenta y la IP del objeto. Probado con los dos ejemplos (1 en Windows, 3
+  en Linux: lo mismo que cuenta aparte un script sin PADRINO) y en WSL con el journal real: 3, los
+  mismos que da `journalctl` aparte (la instalación de Ubuntu el 3/12 a las 23:35). En Windows sin
+  administrador no se lee Security, así que ahí no puede salir. Las 22 mutaciones las atrapan las
+  pruebas; una que escapó mostró código que sobraba (el caso especial de las 24:00) y se quitó, y otra
+  pidió la prueba del minuto en que empieza un turno nocturno. Salió algo de las reglas de antes: crear
+  la cuenta de sistema `sshd` al instalar OpenSSH cuenta como "Usuario creado". **Pendiente:** probarlo
+  como administrador en Windows (Escritorio remoto real) y decidir si las cuentas de sistema (UID < 1000)
+  deben contar como usuario creado.
 
 ---
 

@@ -30,6 +30,7 @@ class Entrada:
     categoria: str       # "salud" o "seguridad"
     gravedades: tuple    # (("windows", "alta"), ("linux", "alta"))
     nota: str = ""       # por qué difiere algo entre plataformas
+    derivada: bool = False   # no la evalúa un archivo de reglas: se arma con otras (ver nota)
 
     @property
     def plataformas(self):
@@ -39,9 +40,9 @@ class Entrada:
         return dict(self.gravedades).get(plataforma)
 
 
-def _e(clave, titulo, categoria, windows=None, linux=None, nota=""):
+def _e(clave, titulo, categoria, windows=None, linux=None, nota="", derivada=False):
     gravedades = tuple((p, g) for p, g in (("windows", windows), ("linux", linux)) if g)
-    return Entrada(clave, titulo, categoria, gravedades, nota)
+    return Entrada(clave, titulo, categoria, gravedades, nota, derivada)
 
 
 _ENTRADAS = (
@@ -79,6 +80,10 @@ _ENTRADAS = (
     _e("inicio_remoto", "Inicio de sesión remoto", "seguridad", windows="media", linux="media"),
     _e("servicio_instalado", "Servicio nuevo instalado o habilitado", "seguridad",
        windows="media", linux="media"),
+    _e("fuera_de_horario", "Actividad fuera de horario", "seguridad", windows="alta", linux="alta",
+       derivada=True,
+       nota="Solo con --horario: inicios remotos, cuentas creadas y administradores agregados fuera "
+            "del horario de la empresa (padrino/nucleo/horario.py)."),
     # --- Seguridad: solo Windows ---
     _e("cuenta_bloqueada", "Cuenta bloqueada", "seguridad", windows="media"),
     # Microsoft Defender (canal Defender/Operational) y señales previas a un ransomware

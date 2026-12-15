@@ -101,6 +101,13 @@ Cada hallazgo:
 | `ips` | `[ip, veces, primero, ultimo]` de las IPs que aparecen en los objetos, sin las locales. Es lo que se compara entre equipos |
 | `rafagas` | Intentos seguidos que superaron el umbral (5 en 10 minutos en `inicio_fallido`). En Linux `grupo` es la IP; en Windows va vacío |
 
+**Actividad fuera de horario** (`fuera_de_horario`, solo con `--horario "L-V 8-19"`): junta los inicios
+de sesión remotos, las cuentas creadas y las cuentas agregadas a administradores que pasaron fuera de
+ese horario. Es una segunda mirada a eventos que ya están en sus propios hallazgos: no se los quita, así
+que la suma de `cantidad` cuenta esos eventos dos veces. Cada objeto dice qué fue
+(`"Inicio remoto: ana desde 203.0.113.7"`, `"Usuario creado: soporte2"`); al anonimizar, la etiqueta se
+queda y la cuenta y la IP se ocultan. El horario va en `explicacion`. La hora es la del equipo.
+
 ## Inventario de software (opcional)
 
 Solo con `padrino analizar --inventario`: el análisis lleva además la llave `inventario`. Sin esa

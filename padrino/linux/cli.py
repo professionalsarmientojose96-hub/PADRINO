@@ -50,6 +50,7 @@ def crear_parser():
     from padrino.linux.exportar import FORMATOS
     from padrino.linux.filtros import NIVELES_VALIDOS
     from padrino.linux.lectores.archivos import LOGS_DISPONIBLES
+    from padrino.nucleo import horario
 
     parser = argparse.ArgumentParser(
         prog="padrino",
@@ -111,6 +112,8 @@ def crear_parser():
     parser.add_argument("--inventario", action="store_true",
                         help="Solo para 'analizar'. Incluir el software instalado en el equipo "
                              "(nombre, versión y editor).")
+    parser.add_argument("--horario", type=horario.opcion, default=None, metavar="HORARIO",
+                        help=horario.AYUDA)
     return parser
 
 
@@ -278,13 +281,15 @@ def mostrar_rafagas(h, max_rafagas=5):
         print(f"          … y {len(rafagas) - max_rafagas} más antiguas")
 
 
-def diagnosticar(args, titulo, eventos, reglas, extras=()):
+def diagnosticar(args, titulo, eventos, reglas, extras=(), horario=None):
     """Aplica las reglas y muestra los hallazgos ordenados por gravedad.
 
     `extras` son eventos sintéticos (apagados inesperados, registros borrados)
-    que se evalúan junto con los demás.
+    que se evalúan junto con los demás. Con `horario` (solo seguridad) se agrega el hallazgo
+    de actividad fuera de horario.
     """
     from padrino.linux.filtros import filtrar
+    from padrino.nucleo.horario import con_fuera_de_horario
     from padrino.linux.reglas import GRAVEDADES, evaluar
 
     print(titulo)
@@ -293,7 +298,8 @@ def diagnosticar(args, titulo, eventos, reglas, extras=()):
     nota = f" en {len(arranques)} arranque(s)" if arranques else ""
     print(f"Eventos revisados: {len(eventos)}{nota}")
 
-    hallazgos = evaluar(eventos + list(extras(eventos) if callable(extras) else extras), reglas)
+    todos = eventos + list(extras(eventos) if callable(extras) else extras)
+    hallazgos = con_fuera_de_horario(evaluar(todos, reglas), todos, reglas, horario, "linux")
     if not hallazgos:
         print("\nSin hallazgos en este periodo. El padrino está tranquilo.")
         return
@@ -336,7 +342,7 @@ def comando_seguridad(args, eventos, con_prioridad, desde):
     # Los archivos de /var/log solo se comparan al leer este mismo sistema
     extras = () if args.desde_archivo else revisar_registros
     diagnosticar(args, f"Seguridad — {periodo_de(args, desde)}", eventos, REGLAS_SEGURIDAD,
-                 extras=extras)
+                 extras=extras, horario=getattr(args, "horario", None))
     print("\nUso responsable: revisa solo equipos propios o que administres con permiso.")
 
 
@@ -355,6 +361,7 @@ def evaluar_todo(args, eventos, desde, titulo):
     from padrino.linux.reglas import evaluar
     from padrino.linux.reglas.salud import REGLAS_SALUD
     from padrino.linux.reglas.seguridad import REGLAS_SEGURIDAD
+    from padrino.nucleo.horario import con_fuera_de_horario
 
     print(f"PADRINO · {titulo}...")
     eventos = filtrar(eventos, fuentes=args.fuente, texto=args.buscar)
@@ -367,7 +374,9 @@ def evaluar_todo(args, eventos, desde, titulo):
 
     salud = evaluar(eventos + apagados_inesperados(eventos), REGLAS_SALUD)
     extras = [] if args.desde_archivo else revisar_registros(de_seguridad)
-    seguridad = evaluar(de_seguridad + extras, REGLAS_SEGURIDAD)
+    seguridad = con_fuera_de_horario(evaluar(de_seguridad + extras, REGLAS_SEGURIDAD),
+                                     de_seguridad + extras, REGLAS_SEGURIDAD,
+                                     getattr(args, "horario", None), "linux")
     return {
         "eventos": eventos,
         "salud": salud,

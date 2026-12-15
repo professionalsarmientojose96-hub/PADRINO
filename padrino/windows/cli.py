@@ -31,6 +31,7 @@ ETIQUETA_GRAVEDAD = {"alta": "ALTA ", "media": "MEDIA", "baja": "BAJA "}
 def crear_parser():
     from padrino.windows.canales import CANALES
     from padrino.windows.exportar import FORMATOS
+    from padrino.nucleo import horario
     from padrino.windows.filtros import NIVELES_VALIDOS
 
     parser = argparse.ArgumentParser(
@@ -92,6 +93,8 @@ def crear_parser():
     parser.add_argument("--inventario", action="store_true",
                         help="Solo para 'analizar'. Incluir el software instalado en el equipo "
                              "(nombre, versión y editor).")
+    parser.add_argument("--horario", type=horario.opcion, default=None, metavar="HORARIO",
+                        help=horario.AYUDA)
     return parser
 
 
@@ -217,8 +220,12 @@ def mostrar_hallazgo(h, max_objetos=5):
                         initial_indent="        ", subsequent_indent="        "))
 
 
-def diagnosticar(args, lector, desde, titulo, reglas, logs):
-    """Lee los logs, aplica las reglas y muestra los hallazgos ordenados por gravedad."""
+def diagnosticar(args, lector, desde, titulo, reglas, logs, horario=None):
+    """Lee los logs, aplica las reglas y muestra los hallazgos ordenados por gravedad.
+
+    Con `horario` (solo seguridad) se agrega el hallazgo de actividad fuera de horario.
+    """
+    from padrino.nucleo.horario import con_fuera_de_horario
     from padrino.windows.reglas import GRAVEDADES, evaluar
 
     periodo = f"últimos {args.dias} días" if desde else "todo el historial disponible"
@@ -229,7 +236,7 @@ def diagnosticar(args, lector, desde, titulo, reglas, logs):
     revisados = ", ".join(f"{log} {len(lista)}" for log, lista in leidos.items() if lista is not None)
     print(f"Eventos revisados: {revisados or 'ninguno'}")
 
-    hallazgos = evaluar(eventos, reglas)
+    hallazgos = con_fuera_de_horario(evaluar(eventos, reglas), eventos, reglas, horario, "windows")
     sin_leer = [log for log, lista in leidos.items() if lista is None]
     if not hallazgos:
         if sin_leer:
@@ -278,7 +285,8 @@ def comando_seguridad(args, lector, desde):
 
     logs = args.log or ["Security", "System", "Defender"]
     logs = quitar_security_sin_admin(args, lector, logs)
-    diagnosticar(args, lector, desde, "Seguridad", REGLAS_SEGURIDAD, logs)
+    diagnosticar(args, lector, desde, "Seguridad", REGLAS_SEGURIDAD, logs,
+                 horario=getattr(args, "horario", None))
 
 
 def quitar_security_sin_admin(args, lector, logs):
@@ -296,6 +304,7 @@ def leer_y_evaluar(args, lector, desde, titulo):
     """Lo común a reporte y analizar: lee los tres logs y evalúa salud y seguridad."""
     from datetime import datetime
 
+    from padrino.nucleo.horario import con_fuera_de_horario
     from padrino.windows.reglas import evaluar
     from padrino.windows.reglas.salud import REGLAS_SALUD
     from padrino.windows.reglas.seguridad import REGLAS_SEGURIDAD
@@ -310,7 +319,8 @@ def leer_y_evaluar(args, lector, desde, titulo):
     return {
         "eventos": eventos,
         "salud": evaluar(eventos, REGLAS_SALUD),
-        "seguridad": evaluar(eventos, REGLAS_SEGURIDAD),
+        "seguridad": con_fuera_de_horario(evaluar(eventos, REGLAS_SEGURIDAD), eventos,
+                                          REGLAS_SEGURIDAD, getattr(args, "horario", None), "windows"),
         "desde": desde,
         "hasta": getattr(lector, "ultima_fecha", None) or datetime.now(),
         "logs_revisados": revisados,

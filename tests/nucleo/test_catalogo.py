@@ -23,10 +23,13 @@ def _regla(clave, gravedad="alta"):
 
 
 def test_cada_entrada_tiene_exactamente_una_regla_por_plataforma():
-    """El catálogo no lista claves que ninguna regla usa, ni le falta ninguna."""
+    """El catálogo no lista claves que ninguna regla usa, ni le falta ninguna.
+
+    Las derivadas (fuera_de_horario) no están en los archivos de reglas: las prueba test_horario.
+    """
     usadas = Counter((r.clave, p, c) for (p, c), reglas in POR_GRUPO.items() for r in reglas)
     esperadas = Counter((e.clave, p, e.categoria)
-                        for e in catalogo.CATALOGO.values() for p in e.plataformas)
+                        for e in catalogo.CATALOGO.values() if not e.derivada for p in e.plataformas)
     assert usadas == esperadas
 
 
@@ -34,7 +37,8 @@ def test_cuantas_reglas_hay():
     assert len(SALUD_WINDOWS) + len(SEGURIDAD_WINDOWS) == 21 + 8   # 0.3: Defender y ransomware
     assert len(SALUD_LINUX) + len(SEGURIDAD_LINUX) == 24
     compartidas = [e.clave for e in catalogo.CATALOGO.values() if len(e.plataformas) == 2]
-    assert len(compartidas) == 13
+    assert len(compartidas) == 14                                   # 0.3: fuera_de_horario
+    assert [e.clave for e in catalogo.CATALOGO.values() if e.derivada] == ["fuera_de_horario"]
 
 
 def test_ntfs_danado_se_unifico_como_fs_danado():

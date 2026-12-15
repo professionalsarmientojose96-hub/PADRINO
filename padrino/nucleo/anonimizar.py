@@ -54,7 +54,7 @@ _CUENTAS_GENERICAS = {"-", "system", "sistema", "local service", "network servic
 # Reglas cuyo objeto es una cuenta: "cuenta desde IP", "cuenta (local)" o solo "cuenta"
 CLAVES_CON_CUENTA = frozenset({
     "inicio_fallido", "inicio_remoto", "inicio_root_remoto", "usuario_creado", "admin_agregado",
-    "cuenta_bloqueada", "sudo_fallido", "cron_modificado", "su_root",
+    "cuenta_bloqueada", "sudo_fallido", "cron_modificado", "su_root", "fuera_de_horario",
 })
 _RE_OBJETO_CUENTA = re.compile(r"^(?P<cuenta>.+?)(?P<resto> desde (?P<origen>\S+)| \(local\))?$")
 
@@ -194,6 +194,12 @@ class Anonimizador:
 
     def objeto(self, clave, objeto):
         """El objeto de un hallazgo de la regla `clave` (lo que el reporte lista con su conteo)."""
+        if objeto and clave == "fuera_de_horario":
+            # "Inicio remoto: ana desde 203.0.113.5": la etiqueta es fija; lo demás, una cuenta
+            from padrino.nucleo.horario import ETIQUETAS
+            etiqueta, separador, resto = objeto.partition(": ")
+            if etiqueta in ETIQUETAS.values():
+                return f"{etiqueta}: {self.objeto('inicio_remoto', resto)}" if separador else etiqueta
         if not objeto or clave not in CLAVES_CON_CUENTA:
             return self.texto(objeto)
         m = _RE_OBJETO_CUENTA.match(objeto)
